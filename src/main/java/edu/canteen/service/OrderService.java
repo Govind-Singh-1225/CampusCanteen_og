@@ -5,6 +5,7 @@ import edu.canteen.dao.OrderDao;
 import edu.canteen.model.Order;
 import edu.canteen.model.OrderItem;
 import edu.canteen.model.OrderStatus;
+import edu.canteen.model.StaffOrder;
 import edu.canteen.web.ApiException;
 
 import java.math.BigDecimal;
@@ -56,7 +57,7 @@ public final class OrderService {
         }
     }
 
-    public List<Order> queue() throws SQLException {
+    public List<StaffOrder> queue() throws SQLException {
         try (Connection connection = Database.open()) {
             return orderDao.queue(connection);
         }
