@@ -1,0 +1,53 @@
+package edu.canteen.web;
+
+import edu.canteen.service.AuthService;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.sql.SQLException;
+
+@WebServlet("/api/auth/*")
+public final class AuthServlet extends ApiServlet {
+    private final AuthService auth = new AuthService();
+
+    private record Registration(String name, String email, String password) {}
+    private record Login(String email, String password) {}
+
+    @Override
+    Object handle(HttpServletRequest request, HttpServletResponse response)
+            throws IOException, SQLException {
+        String path = request.getPathInfo();
+        if (path == null) {
+            throw notFound();
+        }
+        return switch (path) {
+            case "/session" -> {
+                requireMethod(request, response, "GET");
+                yield sessionView(request);
+            }
+            case "/register" -> {
+                requireMethod(request, response, "POST");
+                var details = body(request, Registration.class);
+                var view = signIn(request, auth.register(details.name(), details.email(), details.password()));
+                response.setStatus(201);
+                yield view;
+            }
+            case "/login" -> {
+                requireMethod(request, response, "POST");
+                var details = body(request, Login.class);
+                yield signIn(request, auth.login(details.email(), details.password()));
+            }
+            case "/logout" -> {
+                requireMethod(request, response, "POST");
+                requireUser(request, null);
+                var session = request.getSession(false);
+                if (session != null) {
+                    session.invalidate();
+                }
+                yield new SessionView(null, null);
+            }
+            default -> throw notFound();
+        };
+    }
+}

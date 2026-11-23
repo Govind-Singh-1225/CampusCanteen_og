@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#153d2b">
+    <title>Campus Canteen</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand" href="./">Campus Canteen</a>
+            <div id="account" class="account" hidden>
+                <span id="account-name"></span>
+                <button id="sign-out" class="button outline">Sign out</button>
+            </div>
+        </div>
+    </header>
+    <main id="main" class="shell">
+        <noscript><p>Enable JavaScript to use Campus Canteen.</p></noscript>
+        <p id="notice" class="notice" role="status" hidden></p>
+
+        <section id="auth" class="auth-layout" hidden>
+            <div class="introduction">
+                <h1>Order ahead.<br>Pick up on campus.</h1>
+                <p>Choose your meal, get a pickup token, and check when your order is ready.</p>
+            </div>
+            <div class="panel auth-panel">
+                <h2 id="auth-heading">Sign in</h2>
+                <form id="sign-in-form">
+                    <label>Email <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+                    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+                    <button class="button primary" type="submit">Sign in</button>
+                </form>
+                <form id="register-form" hidden>
+                    <label>Full name <input name="name" autocomplete="name" maxlength="100" required></label>
+                    <label>Email <input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+                    <label>Password <input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+                    <button class="button primary" type="submit">Create account</button>
+                </form>
+                <button id="auth-toggle" class="link-button" type="button">Create a student account</button>
+            </div>
+        </section>
+
+        <section id="student" hidden>
+            <div class="page-heading">
+                <h1>Student canteen</h1>
+                <nav aria-label="Student navigation">
+                    <button id="menu-nav" class="nav-button" type="button" aria-current="page">Menu</button>
+                    <button id="orders-nav" class="nav-button" type="button">My orders</button>
+                </nav>
+            </div>
+            <div id="menu-view" class="menu-layout">
+                <section aria-labelledby="menu-heading">
+                    <div class="section-heading menu-heading">
+                        <h2 id="menu-heading" tabindex="-1">Menu</h2>
+                        <button id="refresh-menu" class="button outline" type="button">Refresh menu</button>
+                    </div>
+                    <div id="menu-items" class="menu-grid"></div>
+                </section>
+                <aside class="panel cart" aria-labelledby="cart-heading">
+                    <h2 id="cart-heading">Your cart</h2>
+                    <ul id="cart-items" class="cart-items"></ul>
+                    <div class="cart-total"><span>Estimated total</span><strong id="cart-total">₹0.00</strong></div>
+                    <button id="place-order" class="button primary" type="button" disabled>Place order</button>
+                </aside>
+            </div>
+            <section id="orders-view" hidden>
+                <div class="section-heading">
+                    <div>
+                        <h2 id="orders-heading" tabindex="-1">My orders</h2>
+                        <p>Show your token at the counter when your order is ready.</p>
+                    </div>
+                    <button id="refresh-orders" class="button outline" type="button">Refresh</button>
+                </div>
+                <div id="student-orders" class="order-list"></div>
+            </section>
+        </section>
+
+        <section id="staff" hidden>
+            <div class="section-heading staff-heading">
+                <div>
+                    <h1>Staff queue</h1>
+                    <p>Review orders in queue order and update each one as it moves to the counter.</p>
+                </div>
+                <button id="refresh-queue" class="button outline" type="button">Refresh</button>
+            </div>
+            <div id="staff-orders" class="order-list"></div>
+        </section>
+    </main>
+</body>
+</html>
