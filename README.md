@@ -35,13 +35,28 @@ Install JDK 21 or newer, Maven, MySQL Server 8.0 or newer, and Tomcat 10.1. Set 
    java -cp "target/campus-canteen/WEB-INF/classes;target/campus-canteen/WEB-INF/lib/*" edu.canteen.setup.CreateStaff "Canteen Staff" staff@example.edu
    ```
 
-4. Copy `target/campus-canteen.war` to Tomcat's `webapps` directory. Run Tomcat from the same terminal so it inherits the database variables. Replace the example path with your install path.
+4. Deploy the WAR and run Tomcat from the same terminal so it inherits the database variables. Replace the example path with your Tomcat installation folder.
 
    ```powershell
-   & 'C:/path/to/apache-tomcat/bin/catalina.bat' run
+   $env:CATALINA_HOME = 'C:/path/to/apache-tomcat'
+   $env:CATALINA_BASE = $env:CATALINA_HOME
+   Copy-Item 'target/campus-canteen.war' "$env:CATALINA_BASE/webapps/"
+   & "$env:CATALINA_HOME/bin/catalina.bat" run
    ```
 
 5. Open [the Campus Canteen app](http://localhost:8080/campus-canteen/). Register as a student. To demonstrate both roles at once, sign in as staff in a separate browser profile or private window.
+
+## Update an existing installation
+
+From the project folder, sign in to MySQL with `mysql -u root -p`. Run these commands at the `mysql>` prompt to add the new dishes and preserve existing menu entries and orders.
+
+```sql
+USE campus_canteen;
+SOURCE database/seed-menu.sql
+EXIT
+```
+
+Stop Tomcat, run `mvn package`, and repeat deployment step 4 from a PowerShell window with the database environment variables set. If the browser still shows the previous layout, press **Ctrl+F5** to reload the page and its assets.
 
 ## Backend walkthrough
 

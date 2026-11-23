@@ -4,6 +4,33 @@ const byId = (id) => document.getElementById(id);
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 const dateTime = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
 const cart = new Map();
+const menuCategoryOrder = ["Breakfast", "Snacks", "Meals", "Drinks", "Desserts"];
+// Names follow each photo grid from left to right and top to bottom.
+const photoSheets = [
+    {
+        file: "menu-grid.jpg", columns: 4, names: [
+            "Aloo Samosa", "Paneer Grilled Sandwich", "Veg Poha", "Chole Rice Bowl",
+            "Paneer Paratha", "Masala Chai", "Cold Coffee", "Veg Hakka Noodles",
+            "Idli Sambar", "Khaman Dhokla", "Mango Lassi", "Gulab Jamun"
+        ]
+    },
+    {
+        file: "menu-grid-extra-1.jpg", columns: 3, names: [
+            "Masala Dosa", "Aloo Paratha", "Masala Omelette Toast",
+            "Veg Puff", "Steamed Veg Momos", "Masala Fries",
+            "Veg Burger", "Spinach Corn Sandwich", "Rajma Rice Bowl"
+        ]
+    },
+    {
+        file: "menu-grid-extra-2.jpg", columns: 3, names: [
+            "Paneer Tikka Wrap", "Dal Tadka Rice Bowl", "Veg Biryani",
+            "Lemon Iced Tea", "Fresh Lime Soda", "Sweet Lassi",
+            "Chocolate Brownie", "Fruit Custard", "Rasmalai"
+        ]
+    }
+];
+const foodPhotos = new Map(photoSheets.flatMap(({ file, columns, names }) =>
+    names.map((name, tile) => [name, { file, columns, rows: names.length / columns, tile }])));
 const statuses = {
     PLACED: { label: "Placed", next: "PREPARING", action: "Start preparing" },
     PREPARING: { label: "Preparing", next: "READY", action: "Mark ready" },
@@ -75,21 +102,69 @@ function button(text, className, action) {
     return control;
 }
 
+function foodPhoto(name) {
+    const tileInfo = foodPhotos.get(name);
+    const photo = element("div", "food-photo");
+    // The item name is read alongside the decorative photo.
+    photo.setAttribute("aria-hidden", "true");
+    if (!tileInfo) {
+        photo.classList.add("food-photo-placeholder");
+        photo.textContent = "🍽";
+    } else {
+        const { file, columns, rows, tile } = tileInfo;
+        photo.classList.add("food-photo-tile");
+        photo.style.setProperty("--photo-sheet", `url("assets/${file}")`);
+        photo.style.setProperty("--photo-size", `${columns * 100}% ${rows * 100}%`);
+        photo.style.setProperty("--photo-x", ((tile % columns) * 100 / (columns - 1)) + "%");
+        photo.style.setProperty("--photo-y", (Math.floor(tile / columns) * 100 / (rows - 1)) + "%");
+    }
+    return photo;
+}
+
+function menuCard(item) {
+    const card = element("article", "panel menu-card");
+    const content = element("div", "menu-card-content");
+    const action = element("div", "menu-action");
+    const add = button("Add", "outline", () => changeQuantity(item.id, 1));
+    add.setAttribute("aria-label", "Add " + item.name + " to cart");
+    add.dataset.focusKey = "add:" + item.id;
+    action.append(element("strong", "price", money.format(item.price)), add);
+    content.append(element("h4", "", item.name), action);
+    card.append(foodPhoto(item.name), content);
+    return card;
+}
+
 function renderMenu() {
     const list = byId("menu-items");
+    const navigation = byId("menu-categories");
     list.replaceChildren();
-    if (!menu.length) list.append(element("p", "empty", "No menu items are available right now."));
+    navigation.replaceChildren();
+    navigation.hidden = !menu.length;
+    if (!menu.length) {
+        list.append(element("p", "empty", "No menu items are available right now."));
+        return;
+    }
+
+    const groups = new Map(menuCategoryOrder.map((category) => [category, []]));
     for (const item of menu) {
-        const card = element("article", "panel menu-card");
-        const info = element("div", "");
-        info.append(element("p", "", item.category), element("h3", "", item.name));
-        const action = element("div", "menu-action");
-        const add = button("Add", "outline", () => changeQuantity(item.id, 1));
-        add.setAttribute("aria-label", "Add " + item.name + " to cart");
-        add.dataset.focusKey = "add:" + item.id;
-        action.append(element("strong", "price", money.format(item.price)), add);
-        card.append(info, action);
-        list.append(card);
+        const category = item.category?.trim() || "Other";
+        if (!groups.has(category)) groups.set(category, []);
+        groups.get(category).push(item);
+    }
+    for (const [category, items] of groups) {
+        if (!items.length) continue;
+        const heading = element("h3", "menu-category-heading", category);
+        heading.id = "menu-category-" + navigation.childElementCount;
+        heading.tabIndex = -1;
+        const link = element("a", "category-link", category);
+        link.href = "#" + heading.id;
+        navigation.append(link);
+        const section = element("section", "menu-category");
+        section.setAttribute("aria-labelledby", heading.id);
+        const grid = element("div", "menu-grid");
+        grid.append(...items.map(menuCard));
+        section.append(heading, grid);
+        list.append(section);
     }
 }
 
@@ -110,7 +185,9 @@ function renderCart() {
         decrease.dataset.focusKey = "decrease:" + id;
         increase.dataset.focusKey = "increase:" + id;
         stepper.append(decrease, element("span", "", quantity), increase);
-        row.append(element("strong", "", item.name), stepper);
+        const product = element("div", "cart-product");
+        product.append(foodPhoto(item.name), element("strong", "", item.name));
+        row.append(product, stepper);
         list.append(row);
         cents += Math.round(Number(item.price) * 100) * quantity;
     }
@@ -142,7 +219,10 @@ async function loadMenu() {
     if (refresh.disabled) return;
     refresh.disabled = true;
     byId("menu-items").setAttribute("aria-busy", "true");
-    if (!menu.length) byId("menu-items").replaceChildren(element("p", "empty", "Loading menu…"));
+    if (!menu.length) {
+        byId("menu-categories").hidden = true;
+        byId("menu-items").replaceChildren(element("p", "empty", "Loading menu…"));
+    }
     try {
         const items = await request("menu");
         if (owner !== user) return;
@@ -287,11 +367,18 @@ async function updateOrder(order, status) {
     }
 }
 
+function setPasswordVisibility(control, visible) {
+    byId(control.getAttribute("aria-controls")).type = visible ? "text" : "password";
+    control.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+    control.toggleAttribute("data-visible", visible);
+}
+
 function toggleAuth(registering, focus = false) {
     byId("sign-in-form").hidden = registering;
     byId("register-form").hidden = !registering;
     byId("auth-heading").textContent = registering ? "Create student account" : "Sign in";
     byId("auth-toggle").textContent = registering ? "Back to sign in" : "Create a student account";
+    for (const control of document.querySelectorAll(".password-toggle")) setPasswordVisibility(control, false);
     if (focus) byId(registering ? "register-form" : "sign-in-form").querySelector("input").focus();
 }
 
@@ -321,8 +408,11 @@ function showSession(session) {
 async function authenticate(event, operation) {
     event.preventDefault();
     const form = event.currentTarget;
-    const submit = form.querySelector("button");
+    const submit = form.querySelector('button[type="submit"]');
+    const visibility = form.querySelector(".password-toggle");
     const data = Object.fromEntries(new FormData(form));
+    setPasswordVisibility(visibility, false);
+    visibility.disabled = true;
     submit.disabled = true;
     byId("auth-toggle").disabled = true;
     notice();
@@ -335,9 +425,15 @@ async function authenticate(event, operation) {
     } catch (error) {
         failure(error);
     } finally {
+        visibility.disabled = false;
         submit.disabled = false;
         byId("auth-toggle").disabled = false;
     }
+}
+
+byId("auth-food").append(...["Aloo Samosa", "Chole Rice Bowl", "Mango Lassi"].map(foodPhoto));
+for (const control of document.querySelectorAll(".password-toggle")) {
+    control.addEventListener("click", () => setPasswordVisibility(control, !control.hasAttribute("data-visible")));
 }
 
 byId("auth-toggle").addEventListener("click", () => {

@@ -21,12 +21,13 @@ button, input { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; opacity: .55; }
 :focus-visible { outline: 3px solid #1769ab; outline-offset: 3px; }
-h1, h2, h3, p { margin: 0; }
+h1, h2, h3, h4, p { margin: 0; }
 h1, h2 { letter-spacing: -.035em; line-height: 1.12; }
 h1 { font-size: clamp(2.25rem, 6vw, 3.5rem); }
 h2 { font-size: 1.65rem; }
-h3 { font-size: 1.05rem; line-height: 1.3; }
+h3, h4 { font-size: 1.05rem; line-height: 1.3; }
 p { color: var(--muted); }
+.icon-definitions { position: absolute; }
 
 .skip-link { position: absolute; top: 0; left: 0; padding: .75rem; background: var(--surface); color: var(--ink); transform: translateY(-105%); z-index: 3; }
 .skip-link:focus { transform: translateY(0); }
@@ -47,10 +48,21 @@ p { color: var(--muted); }
 .introduction { color: var(--forest); }
 .introduction h1 { font-family: Georgia, serif; font-weight: 500; font-size: clamp(2.5rem, 8vw, 4.5rem); }
 .introduction p { margin-top: 1rem; max-width: 34ch; font-size: 1.1rem; }
+.auth-food { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: 1.25rem; max-width: 30rem; }
+.auth-food .food-photo { border-radius: var(--radius); }
 .auth-panel { padding: clamp(1.25rem, 4vw, 2rem); }
 form { display: grid; gap: .875rem; margin-block: 1.25rem .75rem; }
 label { display: grid; gap: .25rem; font-weight: 600; }
 input { width: 100%; padding: .625rem .75rem; border: 1px solid #889b8c; border-radius: .25rem; color: var(--ink); background: #fff; }
+.password-field { display: grid; gap: .25rem; }
+.password-input { position: relative; }
+.password-input input { padding-inline-end: 3rem; }
+.password-input input::-ms-reveal { display: none; }
+.password-toggle { position: absolute; inset: 1px 1px 1px auto; width: 2.75rem; display: grid; place-items: center; padding: 0; border: 0; border-radius: .25rem; color: var(--forest); background: transparent; }
+.password-toggle:hover:enabled { background: var(--leaf); }
+.password-toggle:focus-visible { outline-offset: -4px; }
+.password-toggle svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.password-toggle:not([data-visible]) .eye-slash { display: none; }
 .button, .nav-button, .link-button { border-radius: .25rem; font-weight: 650; min-height: 2.75rem; }
 .button { border: 1px solid transparent; padding: .5rem .875rem; }
 .primary { color: white; background: var(--forest); }
@@ -67,17 +79,27 @@ input { width: 100%; padding: .625rem .75rem; border: 1px solid #889b8c; border-
 nav { display: flex; gap: .25rem; }
 .nav-button { color: var(--forest); background: transparent; border: 1px solid transparent; padding: .5rem .875rem; }
 .nav-button[aria-current] { background: var(--forest); color: white; }
-.menu-layout { display: grid; gap: 1.25rem; align-items: start; }
+.menu-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.menu-categories { position: sticky; top: 0; z-index: 1; gap: .5rem; overflow-x: auto; padding: .375rem .25rem .625rem; margin-bottom: .875rem; background: var(--paper); scrollbar-width: thin; }
+.category-link { display: flex; align-items: center; min-height: 2.75rem; padding: .375rem .875rem; border: 1px solid #9cac9e; border-radius: 2rem; color: var(--forest); background: var(--surface); font-size: .875rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
+.category-link:hover { background: var(--leaf); }
+.menu-sections { display: grid; gap: 1.75rem; }
+.menu-category-heading { color: var(--forest); font-size: 1.25rem; margin-bottom: .75rem; scroll-margin-top: 4.75rem; }
 .menu-grid, .order-list { display: grid; gap: .75rem; }
-.menu-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
-.menu-card { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
-.menu-card p { font-size: .875rem; }
-.menu-card h3, .cart-item strong { overflow-wrap: anywhere; }
-.menu-action { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-top: 1rem; }
+.menu-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); }
+.menu-card { display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; }
+.food-photo { aspect-ratio: 4 / 3; background-color: #e4ebdc; }
+.food-photo-tile { background-image: var(--photo-sheet); background-position: var(--photo-x) var(--photo-y); background-size: var(--photo-size); background-repeat: no-repeat; }
+.food-photo-placeholder { display: grid; place-items: center; color: var(--forest); }
+.menu-card-content { flex: 1; display: flex; flex-direction: column; padding: .875rem 1rem 1rem; }
+.menu-card h4, .menu-category-heading, .cart-item strong { overflow-wrap: anywhere; }
+.menu-action { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-top: auto; padding-top: .75rem; }
 .price, .token { font-variant-numeric: tabular-nums; }
 .cart-items, .order-items { list-style: none; padding: 0; margin-block: .75rem; }
 .cart-item, .cart-total { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 .cart-item { padding-block: .5rem; border-bottom: 1px solid var(--line); }
+.cart-product { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.cart-product .food-photo { width: 3rem; flex: none; border-radius: .25rem; }
 .cart-item strong { min-width: 0; }
 .stepper { display: flex; align-items: center; gap: .375rem; flex: none; }
 .stepper .button { min-width: 2.75rem; padding: .25rem; }
@@ -96,7 +118,10 @@ nav { display: flex; gap: .25rem; }
 
 @media (min-width: 45rem) {
     .auth-layout { grid-template-columns: 1.3fr 1fr; gap: 3rem; padding-block: 2rem; }
-    .menu-layout { grid-template-columns: minmax(0, 1fr) minmax(15rem, 21rem); }
-    .cart { position: sticky; top: 1rem; }
     .order-card { grid-template-columns: minmax(9rem, 1fr) minmax(0, 1.75fr) auto; gap: 1.25rem; align-items: center; }
+}
+
+@media (min-width: 48rem) {
+    .menu-layout { grid-template-columns: minmax(0, 1fr) minmax(18rem, 29%); }
+    .cart { position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow: auto; }
 }
