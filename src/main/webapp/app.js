@@ -431,7 +431,6 @@ async function authenticate(event, operation) {
     }
 }
 
-byId("auth-food").append(...["Aloo Samosa", "Chole Rice Bowl", "Mango Lassi"].map(foodPhoto));
 for (const control of document.querySelectorAll(".password-toggle")) {
     control.addEventListener("click", () => setPasswordVisibility(control, !control.hasAttribute("data-visible")));
 }

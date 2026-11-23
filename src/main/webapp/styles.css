@@ -48,8 +48,6 @@ p { color: var(--muted); }
 .introduction { color: var(--forest); }
 .introduction h1 { font-family: Georgia, serif; font-weight: 500; font-size: clamp(2.5rem, 8vw, 4.5rem); }
 .introduction p { margin-top: 1rem; max-width: 34ch; font-size: 1.1rem; }
-.auth-food { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: 1.25rem; max-width: 30rem; }
-.auth-food .food-photo { border-radius: var(--radius); }
 .auth-panel { padding: clamp(1.25rem, 4vw, 2rem); }
 form { display: grid; gap: .875rem; margin-block: 1.25rem .75rem; }
 label { display: grid; gap: .25rem; font-weight: 600; }
