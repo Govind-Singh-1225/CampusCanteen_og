@@ -12,7 +12,7 @@ public final class AuthServlet extends ApiServlet {
     private final AuthService auth = new AuthService();
 
     private record Registration(String name, String email, String password) {}
-    private record Login(String email, String password) {}
+    private record Login(String email, String password, boolean rememberMe) {}
 
     @Override
     Object handle(HttpServletRequest request, HttpServletResponse response)
@@ -36,7 +36,11 @@ public final class AuthServlet extends ApiServlet {
             case "/login" -> {
                 requireMethod(request, response, "POST");
                 var details = body(request, Login.class);
-                yield signIn(request, auth.login(details.email(), details.password()));
+                var view = signIn(request, auth.login(details.email(), details.password()));
+                if (details.rememberMe()) {
+                    rememberBrowser(request, response);
+                }
+                yield view;
             }
             case "/logout" -> {
                 requireMethod(request, response, "POST");
@@ -45,6 +49,7 @@ public final class AuthServlet extends ApiServlet {
                 if (session != null) {
                     session.invalidate();
                 }
+                setSessionCookie(request, response, "", 0);
                 yield new SessionView(null, null);
             }
             default -> throw notFound();

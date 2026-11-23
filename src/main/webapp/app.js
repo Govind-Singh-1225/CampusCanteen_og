@@ -547,6 +547,7 @@ async function updateOrder(order, status) {
 function setPasswordVisibility(control, visible) {
     byId(control.getAttribute("aria-controls")).type = visible ? "text" : "password";
     control.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+    control.querySelector("span").textContent = visible ? "Hide" : "Show";
     control.toggleAttribute("data-visible", visible);
 }
 
@@ -604,6 +605,7 @@ async function authenticate(event, operation) {
     const submit = form.querySelector('button[type="submit"]');
     const visibility = form.querySelector(".password-toggle");
     const data = Object.fromEntries(new FormData(form));
+    if (operation === "login") data.rememberMe = byId("remember-browser").checked;
     setPasswordVisibility(visibility, false);
     if (operation === "register" && data.password !== byId("confirm-password").value) {
         failure(new Error("The passwords do not match."));

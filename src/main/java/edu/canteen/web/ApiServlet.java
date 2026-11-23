@@ -19,6 +19,7 @@ abstract class ApiServlet extends HttpServlet {
     private static final Gson JSON = new GsonBuilder().serializeNulls()
             .setStrictness(Strictness.STRICT).create();
     private static final int MAX_BODY_BYTES = 16_384;
+    private static final int REMEMBER_SECONDS = 7 * 24 * 60 * 60;
 
     record SessionView(User user, String csrfToken) {}
     private record ErrorBody(String error) {}
@@ -72,6 +73,11 @@ abstract class ApiServlet extends HttpServlet {
             return new SessionView(null, null);
         }
         try {
+            if (Boolean.TRUE.equals(session.getAttribute("rememberBrowser"))
+                    && System.currentTimeMillis() - session.getCreationTime() >= REMEMBER_SECONDS * 1_000L) {
+                session.invalidate();
+                return new SessionView(null, null);
+            }
             return session.getAttribute("canteenSession") instanceof SessionView view
                     ? view : new SessionView(null, null);
         } catch (IllegalStateException e) {
@@ -88,6 +94,23 @@ abstract class ApiServlet extends HttpServlet {
         var view = new SessionView(user, UUID.randomUUID().toString());
         request.getSession(true).setAttribute("canteenSession", view);
         return view;
+    }
+
+    static void rememberBrowser(HttpServletRequest request, HttpServletResponse response) {
+        HttpSession session = request.getSession(false);
+        session.setAttribute("rememberBrowser", true);
+        session.setMaxInactiveInterval(REMEMBER_SECONDS);
+        setSessionCookie(request, response, session.getId(), REMEMBER_SECONDS);
+    }
+
+    static void setSessionCookie(HttpServletRequest request, HttpServletResponse response, String value, int maxAge) {
+        var config = request.getServletContext().getSessionCookieConfig();
+        String name = config.getName() == null ? "JSESSIONID" : config.getName();
+        String path = config.getPath() == null ? request.getContextPath() : config.getPath();
+        // Replace the container's session-only cookie using the same name and scope.
+        response.setHeader("Set-Cookie", name + "=" + value
+                + "; Path=" + (path.isEmpty() ? "/" : path) + "; Max-Age=" + maxAge
+                + "; HttpOnly; SameSite=Lax" + (request.isSecure() || config.isSecure() ? "; Secure" : ""));
     }
 
     static User requireUser(HttpServletRequest request, User.Role role) {

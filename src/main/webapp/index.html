@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#FFF9F3">
     <title>Campus Canteen</title>
-    <link rel="stylesheet" href="styles.css?v=orange-canteen">
+    <link rel="stylesheet" href="styles.css?v=remember-browser">
     <link rel="stylesheet" href="menu.css?v=orange-canteen">
     <link rel="stylesheet" href="orders.css?v=orange-canteen">
-    <script src="app.js?v=orange-canteen" defer></script>
+    <script src="app.js?v=remember-browser" defer></script>
 </head>
 <body>
     <svg class="icon-definitions" aria-hidden="true" width="0" height="0">
@@ -61,10 +61,11 @@
                         <div class="password-input">
                             <input id="sign-in-password" name="password" type="password" autocomplete="current-password" required>
                             <button class="password-toggle" type="button" aria-controls="sign-in-password" aria-label="Show password">
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#eye-icon"/><path class="eye-slash" d="m4 4 16 16"/></svg>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#eye-icon"/><path class="eye-slash" d="m4 4 16 16"/></svg><span aria-hidden="true">Show</span>
                             </button>
                         </div>
                     </div>
+                    <label class="remember-browser"><input id="remember-browser" type="checkbox"> Remember me on this browser</label>
                     <button class="button primary" type="submit">Sign in</button>
                 </form>
                 <form id="register-form" hidden>
@@ -75,7 +76,7 @@
                         <div class="password-input">
                             <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
                             <button class="password-toggle" type="button" aria-controls="register-password" aria-label="Show password">
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#eye-icon"/><path class="eye-slash" d="m4 4 16 16"/></svg>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#eye-icon"/><path class="eye-slash" d="m4 4 16 16"/></svg><span aria-hidden="true">Show</span>
                             </button>
                         </div>
                     </div>
