@@ -2,6 +2,8 @@
 
 Java course project (25CSE0202). Students can register, browse the menu, place orders, track a token, cancel waiting orders, and review their order history. Staff use a separate queue view to prepare and deliver orders.
 
+After completing the MySQL setup below, double-click **Launch Campus Canteen.cmd** in File Explorer. The launcher starts Tomcat on port 8080 and opens the app in your default browser. Keep MySQL running. If Tomcat needs to start, enter the MySQL password when prompted. On another PC, set `CATALINA_HOME` to the extracted Tomcat 10.1 folder before using the launcher.
+
 ## Run on Windows
 
 Install JDK 21 or newer, Maven, MySQL Server 8.0 or newer, and Tomcat 10.1. Set `JAVA_HOME` to the JDK directory before using Maven. [Tomcat and Servlet compatibility](https://tomcat.apache.org/whichversion.html)
