@@ -1,4 +1,4 @@
-# Campus Canteen Pre-Order and Queue Management
+# UniDine · Campus Canteen Pre-Order and Queue Management
 
 Java course project (25CSE0202). Students can register, browse the menu, place orders, track a token, cancel waiting orders, and review their order history. Staff use a separate queue view to prepare and deliver orders.
 
@@ -46,7 +46,7 @@ Install JDK 21 or newer, Maven, MySQL Server 8.0 or newer, and Tomcat 10.1. Set 
    & "$env:CATALINA_HOME/bin/catalina.bat" run
    ```
 
-5. Open [the Campus Canteen app](http://localhost:8080/campus-canteen/). Register as a student. To demonstrate both roles at once, sign in as staff in a separate browser profile or private window.
+5. Open [UniDine](http://localhost:8080/campus-canteen/). Register as a student. To demonstrate both roles at once, sign in as staff in a separate browser profile or private window.
 
 ## Update an existing installation
 

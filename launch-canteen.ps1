@@ -20,13 +20,22 @@ try {
         Start-Process $url
         exit 0
     }
+    if (!$running) {
+        $listeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
+        if ($listeners.Port -contains 8080 -or $listeners.Port -contains 8005) {
+            throw 'Tomcat cannot start because port 8080 or 8005 is already in use. Stop the previous server and try again.'
+        }
+    }
 
     Set-Location -LiteralPath $PSScriptRoot
     $tomcat = @(
         $env:CATALINA_HOME
+        (Join-Path $env:LOCALAPPDATA 'UniDine/apache-tomcat-10.1.62')
         (Join-Path $PSScriptRoot 'tomcat')
         (Join-Path $env:TEMP 'campus-canteen-20261123/apache-tomcat-10.1.62')
-    ) | Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $_ 'bin/bootstrap.jar')) } |
+    ) | Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $_ 'bin/bootstrap.jar')) -and
+        (Test-Path -LiteralPath (Join-Path $_ 'conf/server.xml')) -and
+        (Test-Path -LiteralPath (Join-Path $_ 'lib/catalina.jar')) } |
         Select-Object -First 1
     if (!$tomcat) {
         throw 'Tomcat 10.1 was not found. Set CATALINA_HOME to your extracted Tomcat folder.'
@@ -75,6 +84,9 @@ try {
             Start-Sleep -Milliseconds 500
         }
         if (Test-Canteen) { throw 'Tomcat is still running. Stop that instance and try again.' }
+    }
+    foreach ($directory in @('webapps', 'logs', 'temp', 'work')) {
+        $null = New-Item -ItemType Directory -Path (Join-Path $tomcat $directory) -Force
     }
     Copy-Item -LiteralPath $war -Destination (Join-Path $tomcat 'webapps/campus-canteen.war') -Force
     $server = Start-Process -FilePath $java -ArgumentList ($arguments + 'start') -WindowStyle Hidden -PassThru `

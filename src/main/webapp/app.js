@@ -687,7 +687,7 @@ for (const group of document.querySelectorAll(".order-filters")) {
 }
 byId("place-order").addEventListener("click", placeOrder);
 
-notice("Connecting to Campus Canteen…");
+notice("Connecting to UniDine…");
 request("auth/session").then((session) => {
     notice();
     showSession(session);

@@ -12,7 +12,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#FFF9F3">
-    <title><%= missing ? "Page not found" : "Server error" %> | Campus Canteen</title>
+    <title><%= missing ? "Page not found" : "Server error" %> | UniDine</title>
     <link rel="stylesheet" href="<%= home %>error.css">
     <script src="<%= home %>error.js" defer></script>
 </head>
@@ -27,7 +27,7 @@
             <h1><%= missing ? "Oops! This page is off the menu." : "Something went wrong in the kitchen." %></h1>
             <p><%= missing
                     ? "The page you're looking for doesn't exist or may have moved."
-                    : "Campus Canteen couldn't load this page. Please try again in a moment." %></p>
+                    : "UniDine couldn't load this page. Please try again in a moment." %></p>
             <div class="error-actions">
                 <a class="error-action primary-action" href="<%= home %>">Back to home</a>
                 <a class="error-action" href="<%= home %>" id="go-back">Go back</a>
