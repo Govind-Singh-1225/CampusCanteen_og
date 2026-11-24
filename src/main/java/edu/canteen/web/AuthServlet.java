@@ -1,11 +1,13 @@
 package edu.canteen.web;
 
+import edu.canteen.config.Database;
 import edu.canteen.service.AuthService;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.Map;
 
 @WebServlet("/api/auth/*")
 public final class AuthServlet extends ApiServlet {
@@ -22,6 +24,16 @@ public final class AuthServlet extends ApiServlet {
             throw notFound();
         }
         return switch (path) {
+            case "/health" -> {
+                requireMethod(request, response, "GET");
+                try (var connection = Database.open();
+                     var query = connection.prepareStatement("SELECT 1 FROM users LIMIT 1")) {
+                    query.setQueryTimeout(3);
+                    try (var result = query.executeQuery()) {
+                        yield Map.of("database", "ok");
+                    }
+                }
+            }
             case "/session" -> {
                 requireMethod(request, response, "GET");
                 yield sessionView(request);

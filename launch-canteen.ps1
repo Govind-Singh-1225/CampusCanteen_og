@@ -1,8 +1,12 @@
 $ErrorActionPreference = 'Stop'
 $url = 'http://localhost:8080/campus-canteen/'
 
-function Test-Canteen {
+function Test-Canteen([switch]$Database) {
     try {
+        if ($Database) {
+            $health = Invoke-RestMethod -Uri "${url}api/auth/health" -TimeoutSec 5
+            return $health.database -eq 'ok'
+        }
         $session = Invoke-RestMethod -Uri "${url}api/auth/session" -TimeoutSec 2
         return $null -ne $session -and $null -ne $session.PSObject.Properties['csrfToken']
     } catch {
@@ -11,7 +15,8 @@ function Test-Canteen {
 }
 
 try {
-    if (Test-Canteen) {
+    $running = Test-Canteen
+    if ($running -and (Test-Canteen -Database)) {
         Start-Process $url
         exit 0
     }
@@ -45,7 +50,8 @@ try {
     }
     if (!$env:CANTEEN_DB_URL) { $env:CANTEEN_DB_URL = 'jdbc:mysql://localhost:3306/campus_canteen' }
     if (!$env:CANTEEN_DB_USER) { $env:CANTEEN_DB_USER = 'canteen_app' }
-    if (!$env:CANTEEN_DB_PASSWORD) {
+    if ($running -or !$env:CANTEEN_DB_PASSWORD) {
+        if ($running) { Write-Host 'The running app cannot reach MySQL. Enter the current database password to restart it.' }
         $password = Read-Host "MySQL password for $env:CANTEEN_DB_USER" -AsSecureString
         if (!$password.Length) { throw 'Enter the MySQL password to start the app.' }
         $env:CANTEEN_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $password).Password
@@ -53,7 +59,6 @@ try {
 
     $env:CATALINA_HOME = $tomcat
     $env:CATALINA_BASE = $tomcat
-    Copy-Item -LiteralPath $war -Destination (Join-Path $tomcat 'webapps/campus-canteen.war') -Force
     $log = Join-Path $tomcat 'logs/campus-canteen-launch'
     $bootstrap = "`"$tomcat/bin/bootstrap.jar;$tomcat/bin/tomcat-juli.jar`""
     $arguments = @(
@@ -61,16 +66,32 @@ try {
         "-Dcatalina.base=`"$tomcat`""
         "-Djava.io.tmpdir=`"$tomcat/temp`""
         '-classpath', $bootstrap
-        'org.apache.catalina.startup.Bootstrap', 'start'
+        'org.apache.catalina.startup.Bootstrap'
     )
-    $server = Start-Process -FilePath $java -ArgumentList $arguments -WindowStyle Hidden -PassThru `
+    if ($running) {
+        $stop = Start-Process -FilePath $java -ArgumentList ($arguments + 'stop') -WindowStyle Hidden -Wait -PassThru
+        if ($stop.ExitCode -ne 0) { throw 'Could not stop the running Tomcat. Stop that instance before using this launcher.' }
+        for ($attempt = 0; $attempt -lt 20 -and (Test-Canteen); $attempt++) {
+            Start-Sleep -Milliseconds 500
+        }
+        if (Test-Canteen) { throw 'Tomcat is still running. Stop that instance and try again.' }
+    }
+    Copy-Item -LiteralPath $war -Destination (Join-Path $tomcat 'webapps/campus-canteen.war') -Force
+    $server = Start-Process -FilePath $java -ArgumentList ($arguments + 'start') -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput "$log.out.log" -RedirectStandardError "$log.err.log"
     Write-Host 'Starting Campus Canteen...'
     for ($attempt = 0; $attempt -lt 40; $attempt++) {
         if ($server.HasExited) { break }
         if (Test-Canteen) {
-            Start-Process $url
-            exit 0
+            if (Test-Canteen -Database) {
+                Start-Process $url
+                exit 0
+            }
+            Stop-Process -InputObject $server -ErrorAction SilentlyContinue
+            if (Select-String -LiteralPath "$log.err.log" -SimpleMatch 'Access denied for user' -Quiet) {
+                throw "MySQL rejected the password for $env:CANTEEN_DB_USER. Run the launcher again and enter that database account's current password."
+            }
+            throw "MySQL is unavailable. Check that it is running and that the campus_canteen database is set up. Details: $log.err.log"
         }
         Start-Sleep -Milliseconds 750
     }
