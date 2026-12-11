@@ -1,0 +1,469 @@
+.staff-brand-group {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+}
+
+.staff-portal-badge {
+    padding: .22rem .65rem;
+    border: 1px solid #f3d3bf;
+    border-radius: 999px;
+    background: var(--orange-light);
+    color: var(--primary-dark);
+    font-size: .78rem;
+    font-weight: 750;
+}
+
+.staff-gate {
+    max-width: 28rem;
+    margin: 3rem auto;
+    text-align: center;
+}
+
+.staff-live-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    color: #14633d;
+    font-size: .76rem;
+    font-weight: 650;
+}
+
+.staff-live-indicator::before {
+    content: "";
+    width: .45rem;
+    height: .45rem;
+    border-radius: 50%;
+    background: var(--success);
+}
+
+.staff-workspace > div {
+    display: grid;
+    line-height: 1.25;
+}
+
+.staff-nav-btn {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    min-height: 2.75rem;
+    padding: .55rem .7rem;
+    border: 1px solid transparent;
+    border-radius: .65rem;
+    background: transparent;
+    color: var(--ink);
+    font-size: .875rem;
+    font-weight: 650;
+    text-align: left;
+}
+
+.staff-nav-btn svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.65;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.staff-nav-btn:hover {
+    color: #923810;
+    background: var(--orange-light);
+}
+
+.staff-nav-btn[aria-current="page"] {
+    color: #923810;
+    background: var(--orange-light);
+    border-color: #f3d3bf;
+}
+
+.staff-nav-badge {
+    margin-inline-start: auto;
+    padding: .1rem .5rem;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #26170f;
+    font-size: .74rem;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+
+.staff-view {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.staff-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.staff-metric.delivered {
+    background: #eef4fa;
+}
+
+.staff-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem 1rem;
+}
+
+.staff-search {
+    display: block;
+    min-width: min(100%, 16rem);
+    flex: 1 1 16rem;
+    max-width: 22rem;
+}
+
+.staff-search input {
+    min-height: 2.65rem;
+    padding: .45rem .85rem;
+}
+
+.staff-queue-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.order-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem;
+}
+
+.order-source-badge {
+    padding: .2rem .55rem;
+    border-radius: 999px;
+    font-size: .74rem;
+    font-weight: 700;
+}
+
+.order-source-badge.counter {
+    background: #eef4fa;
+    color: #204970;
+}
+
+.order-source-badge.online {
+    background: var(--cream);
+    color: var(--muted);
+    border: 1px solid var(--line);
+}
+
+.staff-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .45rem;
+}
+
+.staff-card-actions .button {
+    min-height: 2.35rem;
+    padding: .4rem .8rem;
+    font-size: .85rem;
+}
+
+.button.danger-outline {
+    border-color: #ecc3ba;
+    color: var(--error);
+    background: var(--surface);
+}
+
+.button.danger-outline:hover:enabled {
+    background: var(--error-bg);
+}
+
+.button.danger-confirm {
+    border-color: transparent;
+    background: var(--error);
+    color: #fff;
+}
+
+.staff-pos-layout {
+    align-items: start;
+}
+
+.staff-ticket {
+    display: grid;
+    gap: .85rem;
+}
+
+.ticket-options {
+    display: grid;
+    gap: .75rem;
+    padding: .75rem;
+    border: 1px solid var(--line);
+    border-radius: .9rem;
+    background: var(--cream);
+}
+
+.ticket-field {
+    display: grid;
+    gap: .35rem;
+}
+
+.ticket-label {
+    font-size: .84rem;
+    font-weight: 650;
+}
+
+.student-lookup-row {
+    display: flex;
+    gap: .4rem;
+}
+
+.student-lookup-row input {
+    min-height: 2.55rem;
+    padding: .45rem .75rem;
+    font-size: .88rem;
+}
+
+.student-lookup-row .button {
+    flex: none;
+    min-height: 2.55rem;
+    padding-inline: .7rem;
+    font-size: .82rem;
+}
+
+.ticket-hint {
+    font-size: .78rem;
+    color: var(--muted);
+}
+
+.ticket-status-toggle {
+    margin-top: 0;
+}
+
+.ticket-status-toggle .role-toggle-option {
+    min-height: 2.2rem;
+    font-size: .82rem;
+}
+
+.ticket-submit-row {
+    display: flex;
+    gap: .5rem;
+}
+
+.ticket-submit-row .outline {
+    flex: 0 0 auto;
+}
+
+.ticket-submit-row .primary {
+    flex: 1;
+}
+
+.pos-card-qty {
+    padding: .15rem .5rem;
+    border-radius: 999px;
+    background: var(--orange-light);
+    color: var(--primary-dark);
+    font-size: .76rem;
+    font-weight: 750;
+}
+
+.manage-menu-sections {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.manage-menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+    gap: .75rem;
+}
+
+.manage-menu-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .8rem;
+}
+
+.manage-menu-card.sold-out {
+    opacity: .72;
+    background: var(--cream);
+}
+
+.manage-menu-item-info {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    min-width: 0;
+}
+
+.manage-menu-item-info .food-photo {
+    width: 3.1rem;
+    flex: none;
+    border-radius: .5rem;
+}
+
+.manage-menu-item-text {
+    display: grid;
+    gap: .1rem;
+    min-width: 0;
+}
+
+.manage-menu-item-text strong {
+    overflow-wrap: anywhere;
+    font-size: .92rem;
+}
+
+.manage-menu-item-text span {
+    color: var(--muted);
+    font-size: .82rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.availability-toggle {
+    flex: none;
+    min-height: 2.3rem;
+    padding: .35rem .75rem;
+    border-radius: 999px;
+    font-size: .8rem;
+}
+
+.availability-toggle[aria-pressed="true"] {
+    border-color: #a7d5bc;
+    background: #e1f4e9;
+    color: #14633d;
+}
+
+.availability-toggle[aria-pressed="false"] {
+    border-color: #ecc3ba;
+    background: var(--error-bg);
+    color: var(--error);
+}
+
+.staff-dialog {
+    width: min(94vw, 52rem);
+    max-height: 88dvh;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 24px 60px #24120833;
+}
+
+.staff-dialog::backdrop {
+    background: #24120866;
+    backdrop-filter: blur(2px);
+}
+
+.staff-dialog[open] {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+.staff-dialog-header,
+.staff-dialog-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem 1rem;
+    padding: 1rem 1.25rem;
+}
+
+.staff-dialog-header {
+    border-bottom: 1px solid var(--line);
+}
+
+.staff-dialog-header p {
+    margin-top: .2rem;
+    font-size: .88rem;
+}
+
+.staff-dialog > .notice {
+    margin: .75rem 1.25rem 0;
+    max-width: none;
+}
+
+.staff-dialog-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    overflow: auto;
+    padding: 1.15rem 1.25rem;
+}
+
+.edit-current-section h3,
+.edit-add-section h3 {
+    margin-bottom: .65rem;
+}
+
+.edit-add-section {
+    display: grid;
+    align-content: start;
+    gap: .65rem;
+}
+
+.edit-catalog-list {
+    display: grid;
+    gap: .45rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 18rem;
+    overflow: auto;
+}
+
+.edit-catalog-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+    padding: .5rem .65rem;
+    border: 1px solid var(--line);
+    border-radius: .7rem;
+}
+
+.edit-catalog-info {
+    display: grid;
+    min-width: 0;
+    font-size: .87rem;
+}
+
+.edit-catalog-info span {
+    color: var(--muted);
+    font-size: .78rem;
+}
+
+.edit-catalog-row .button {
+    flex: none;
+    min-height: 2.15rem;
+    padding: .25rem .65rem;
+    font-size: .82rem;
+}
+
+.staff-dialog-footer {
+    border-top: 1px solid var(--line);
+    background: var(--cream);
+}
+
+.staff-dialog-actions {
+    display: flex;
+    gap: .5rem;
+}
+
+@media (min-width: 48rem) {
+    .staff-dashboard {
+        grid-template-columns: 12.5rem minmax(0, 1fr);
+    }
+    .staff-dialog-body {
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+    }
+}
+
+@media (min-width: 64rem) {
+    .staff-metrics {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}

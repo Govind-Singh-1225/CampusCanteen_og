@@ -1,44 +1,7 @@
 "use strict";
 
-const byId = (id) => document.getElementById(id);
-const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
-const dateTime = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
 const cart = new Map();
-const menuCategoryOrder = ["Breakfast", "Snacks", "Meals", "Drinks", "Desserts"];
 const canteenPicks = ["Masala Dosa", "Paneer Tikka Wrap", "Mango Lassi"];
-// Names follow each photo grid from left to right and top to bottom.
-const photoSheets = [
-    {
-        file: "menu-grid.jpg", columns: 4, names: [
-            "Aloo Samosa", "Paneer Grilled Sandwich", "Veg Poha", "Chole Rice Bowl",
-            "Paneer Paratha", "Masala Chai", "Cold Coffee", "Veg Hakka Noodles",
-            "Idli Sambar", "Khaman Dhokla", "Mango Lassi", "Gulab Jamun"
-        ]
-    },
-    {
-        file: "menu-grid-extra-1.jpg", columns: 3, names: [
-            "Masala Dosa", "Aloo Paratha", "Masala Omelette Toast",
-            "Veg Puff", "Steamed Veg Momos", "Masala Fries",
-            "Veg Burger", "Spinach Corn Sandwich", "Rajma Rice Bowl"
-        ]
-    },
-    {
-        file: "menu-grid-extra-2.jpg", columns: 3, names: [
-            "Paneer Tikka Wrap", "Dal Tadka Rice Bowl", "Veg Biryani",
-            "Lemon Iced Tea", "Fresh Lime Soda", "Sweet Lassi",
-            "Chocolate Brownie", "Fruit Custard", "Rasmalai"
-        ]
-    }
-];
-const foodPhotos = new Map(photoSheets.flatMap(({ file, columns, names }) =>
-    names.map((name, tile) => [name, { file, columns, rows: names.length / columns, tile }])));
-const statuses = {
-    PLACED: { label: "Placed", next: "PREPARING", action: "Start preparing" },
-    PREPARING: { label: "Preparing", next: "READY", action: "Mark ready" },
-    READY: { label: "Ready for pickup", next: "DELIVERED", action: "Mark delivered" },
-    DELIVERED: { label: "Delivered" },
-    CANCELLED: { label: "Cancelled" }
-};
 let user = null;
 let csrfToken = null;
 let menu = [];
@@ -49,79 +12,16 @@ let orderFilter = "ALL";
 let updating = false;
 let requestVersion = 0;
 let queueRequest = null;
+let loginRole = new URLSearchParams(window.location.search).get("role") === "staff" ? "STAFF" : "STUDENT";
 
-function element(tag, className, content) {
-    const node = document.createElement(tag);
-    node.className = className;
-    node.textContent = content ?? "";
-    return node;
-}
-
-function notice(message = "", error = false) {
-    const box = byId("notice");
-    box.textContent = message;
-    box.classList.toggle("error", error);
-    box.hidden = !message;
-}
-
-function failure(error) {
-    notice(error.message, true);
-}
-
-async function request(path, { method = "GET", data } = {}) {
+function request(path, options) {
     const owner = user;
-    const headers = { Accept: "application/json" };
-    if (data !== undefined) headers["Content-Type"] = "application/json";
-    if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
-    let response;
-    try {
-        response = await fetch("api/" + path, {
-            method, headers, body: data === undefined ? undefined : JSON.stringify(data),
-            cache: "no-store", credentials: "same-origin"
-        });
-    } catch {
-        throw new Error("Could not reach the canteen server. Check your connection and try again.");
-    }
-    const payload = response.status === 204 ? null : await response.json().catch(() => null);
-    if (!response.ok) {
-        if (response.status === 401 && owner && owner === user) {
-            showSession(null);
-            throw new Error("Your session expired. Sign in again.");
-        }
-        throw new Error(payload?.error || (response.status === 403
-            ? "Your account does not have access to this action."
-            : "The canteen server could not complete this request."));
-    }
-    if (payload === null && response.status !== 204) {
-        throw new Error("The canteen server returned an unexpected response.");
-    }
-    return payload;
-}
-
-function button(text, className, action) {
-    const control = element("button", "button " + className, text);
-    control.type = "button";
-    control.addEventListener("click", action);
-    return control;
-}
-
-function foodPhoto(name) {
-    const tileInfo = foodPhotos.get(name);
-    const photo = element("div", "food-photo");
-    // The item name is read alongside the decorative photo.
-    photo.setAttribute("aria-hidden", "true");
-    if (!tileInfo) {
-        photo.classList.add("food-photo-placeholder");
-        photo.textContent = "🍽";
-    } else {
-        const { file, columns, rows, tile } = tileInfo;
-        photo.classList.add("food-photo-tile");
-        photo.style.setProperty("--photo-sheet", `url("assets/${file}")`);
-        photo.style.setProperty("--photo-size", `${columns * 100}% ${rows * 100}%`);
-        photo.style.setProperty("--photo-x", ((tile % columns) * 100 / (columns - 1)) + "%");
-        photo.style.setProperty("--photo-y", (Math.floor(tile / columns) * 100 / (rows - 1)) + "%");
-    }
-    return photo;
+    return apiRequest(path, options, {
+        getCsrf: () => csrfToken,
+        onUnauthorized: owner ? () => {
+            if (owner === user) showSession(null);
+        } : null
+    });
 }
 
 function menuCard(item) {
@@ -181,12 +81,7 @@ function renderMenu() {
         return;
     }
 
-    const groups = new Map(menuCategoryOrder.map((category) => [category, []]));
-    for (const item of menu) {
-        const category = item.category?.trim() || "Other";
-        if (!groups.has(category)) groups.set(category, []);
-        groups.get(category).push(item);
-    }
+    const groups = groupMenuByCategory(menu);
     if (!groups.get(activeMenuCategory)?.length) activeMenuCategory = "";
 
     for (const category of ["", ...groups.keys()]) {
@@ -355,14 +250,13 @@ function orderProgress(status) {
     return progress;
 }
 
-function orderCard(order, staff) {
+function orderCard(order) {
     const state = statuses[order.status] || { label: order.status };
     const card = element("article", "panel order-card" + (state.next ? " active-order" : ""));
     const header = element("div", "order-card-heading");
     const summary = element("div", "order-card-title");
     const date = new Date(order.createdAt);
     summary.append(element("h3", "token", order.token));
-    if (staff && order.studentName) summary.append(element("p", "order-student", order.studentName));
     if (!Number.isNaN(date.getTime())) {
         const time = element("time", "order-date", dateTime.format(date));
         time.dateTime = date.toISOString();
@@ -371,7 +265,7 @@ function orderCard(order, staff) {
     header.append(summary, element("span", "status " + order.status.toLowerCase(), state.label));
     card.append(header);
 
-    if (!staff && order.status !== "CANCELLED") card.append(orderProgress(order.status));
+    if (order.status !== "CANCELLED") card.append(orderProgress(order.status));
 
     const lines = element("ul", "order-items");
     for (const item of order.items) {
@@ -389,9 +283,8 @@ function orderCard(order, staff) {
     const total = element("p", "order-card-total");
     total.append(element("span", "", "Total"), element("strong", "", money.format(order.total)));
     footer.append(total);
-    if (staff ? state.next : order.status === "PLACED") {
-        const action = button(staff ? state.action : "Cancel order", staff ? "primary" : "outline",
-            () => updateOrder(order, staff ? state.next : null));
+    if (order.status === "PLACED") {
+        const action = button("Cancel order", "outline", () => cancelOrder(order));
         action.dataset.orderAction = order.id;
         action.setAttribute("aria-label", action.textContent + " " + order.token);
         action.disabled = updating;
@@ -404,44 +297,29 @@ function orderCard(order, staff) {
 }
 
 function renderOrders() {
-    const staff = user?.role === "STAFF";
-    const list = byId(staff ? "staff-orders" : "student-orders");
+    const list = byId("student-orders");
     const focused = list.contains(document.activeElement) ? document.activeElement.dataset.orderAction : null;
-    const filters = byId(staff ? "staff-order-filters" : "student-order-filters");
+    const filters = byId("student-order-filters");
     for (const control of filters.querySelectorAll("[data-order-filter]")) {
         control.setAttribute("aria-pressed", String(control.dataset.orderFilter === orderFilter));
     }
-    if (staff) {
-        byId("staff-active-count").textContent = orders.length;
-        for (const status of ["PLACED", "PREPARING", "READY"]) {
-            byId("staff-" + status.toLowerCase() + "-count").textContent =
-                orders.filter((order) => order.status === status).length;
-        }
-    }
     const visible = orders.filter((order) => orderFilter === "ALL"
         || (orderFilter === "ACTIVE" ? Boolean(statuses[order.status]?.next) : order.status === orderFilter));
-    if (!staff) {
-        visible.sort((first, second) => Number(Boolean(statuses[second.status]?.next))
-            - Number(Boolean(statuses[first.status]?.next)));
-    }
-    if (staff) {
-        const count = byId("staff-queue-count");
-        count.textContent = visible.length + (visible.length === 1 ? " order" : " orders");
-        count.hidden = false;
-    }
-    list.replaceChildren(...visible.map((order) => orderCard(order, staff)));
+    visible.sort((first, second) => Number(Boolean(statuses[second.status]?.next))
+        - Number(Boolean(statuses[first.status]?.next)));
+    list.replaceChildren(...visible.map((order) => orderCard(order)));
     if (!visible.length) {
         const empty = element("div", "order-empty panel");
-        const heading = orders.length ? "No orders match this filter." : staff ? "The queue is clear." : "No orders yet.";
+        const heading = orders.length ? "No orders match this filter." : "No orders yet.";
         empty.append(element("h3", "", heading));
-        if (!orders.length && !staff) {
+        if (!orders.length) {
             empty.append(button("Browse menu", "primary", () => byId("menu-nav").click()));
         }
         list.append(empty);
     }
     if (focused) {
         const action = [...list.querySelectorAll("[data-order-action]")].find((node) => node.dataset.orderAction === focused);
-        (action || byId(staff ? "staff-queue-heading" : "orders-heading")).focus();
+        (action || byId("orders-heading")).focus();
     }
 }
 
@@ -458,10 +336,9 @@ async function refreshOrders() {
     if (!user || updating || queueRequest) return;
     const owner = user;
     const version = requestVersion;
-    const staff = owner.role === "STAFF";
-    const refresh = byId(staff ? "refresh-queue" : "refresh-orders");
-    const list = byId(staff ? "staff-orders" : "student-orders");
-    const pending = request(staff ? "staff/queue" : "orders");
+    const refresh = byId("refresh-orders");
+    const list = byId("student-orders");
+    const pending = request("orders");
     queueRequest = pending;
     refresh.disabled = true;
     if (!orderSnapshot) {
@@ -519,20 +396,16 @@ async function placeOrder() {
     }
 }
 
-async function updateOrder(order, status) {
+async function cancelOrder(order) {
     if (updating) return;
     updating = true;
     requestVersion++;
     notice();
-    const staff = Boolean(status);
-    const list = byId(staff ? "staff-orders" : "student-orders");
+    const list = byId("student-orders");
     for (const control of list.querySelectorAll("button")) control.disabled = true;
     try {
-        const path = staff ? "staff/orders/" + order.id + "/status" : "orders/" + order.id + "/cancel";
-        const changed = await request(path, { method: "POST", data: staff ? { status } : undefined });
-        const next = changed.status === "DELIVERED" && staff
-            ? orders.filter((previous) => previous.id !== changed.id)
-            : orders.map((previous) => previous.id === changed.id ? { ...previous, ...changed } : previous);
+        const changed = await request("orders/" + order.id + "/cancel", { method: "POST" });
+        const next = orders.map((previous) => previous.id === changed.id ? { ...previous, ...changed } : previous);
         storeOrders(next);
         notice(order.token + " · " + statuses[changed.status].label);
     } catch (error) {
@@ -551,14 +424,45 @@ function setPasswordVisibility(control, visible) {
     control.toggleAttribute("data-visible", visible);
 }
 
-function toggleAuth(registering, focus = false) {
-    byId("sign-in-form").hidden = registering;
-    byId("register-form").hidden = !registering;
-    byId("auth-heading").textContent = registering ? "Create student account" : "Sign in";
+function updateAuthCopy(registering) {
+    const staffMode = loginRole === "STAFF";
+    byId("auth-heading").textContent = registering
+        ? "Create student account"
+        : staffMode ? "Canteen staff sign in" : "Sign in";
     byId("auth-description").textContent = registering
         ? "Set up your account to order from the campus menu."
-        : "Sign in to order ahead or manage the pickup queue.";
+        : staffMode
+            ? "Sign in with your staff account to take counter orders and manage the queue."
+            : "Sign in to order ahead from the campus menu.";
+    byId("auth-toggle").hidden = staffMode;
+    byId("staff-login-note").hidden = !staffMode || registering;
+}
+
+function setLoginRole(role, focus = false) {
+    loginRole = role === "STAFF" ? "STAFF" : "STUDENT";
+    for (const option of byId("login-role-toggle").querySelectorAll("[data-login-role]")) {
+        option.setAttribute("aria-pressed", String(option.dataset.loginRole === loginRole));
+    }
+    if (loginRole === "STAFF") {
+        toggleAuth(false, false);
+    } else {
+        updateAuthCopy(!byId("register-form").hidden);
+    }
+    if (focus) byId("sign-in-form").querySelector("input").focus();
+}
+
+function toggleAuth(registering, focus = false) {
+    if (registering && loginRole === "STAFF") {
+        loginRole = "STUDENT";
+        for (const option of byId("login-role-toggle").querySelectorAll("[data-login-role]")) {
+            option.setAttribute("aria-pressed", String(option.dataset.loginRole === "STUDENT"));
+        }
+    }
+    byId("sign-in-form").hidden = registering;
+    byId("register-form").hidden = !registering;
+    byId("login-role-toggle").hidden = registering;
     byId("auth-toggle").textContent = registering ? "Back to sign in" : "Create a student account";
+    updateAuthCopy(registering);
     for (const control of document.querySelectorAll(".password-toggle")) setPasswordVisibility(control, false);
     if (focus) byId(registering ? "register-form" : "sign-in-form").querySelector("input").focus();
 }
@@ -566,33 +470,28 @@ function toggleAuth(registering, focus = false) {
 function showSession(session) {
     user = session?.user || null;
     csrfToken = session?.csrfToken || null;
+    if (user?.role === "STAFF") {
+        window.location.replace("staff.html");
+        return;
+    }
     orders = [];
     menu = [];
     activeMenuCategory = "";
     byId("menu-search").value = "";
     orderSnapshot = "";
     orderFilter = "ALL";
-    for (const id of ["student-orders", "staff-orders"]) {
-        byId(id).replaceChildren();
-        byId(id).removeAttribute("aria-busy");
-    }
-    for (const id of ["staff-active-count", "staff-placed-count", "staff-preparing-count", "staff-ready-count"]) {
-        byId(id).textContent = "–";
-    }
-    byId("staff-queue-count").hidden = true;
+    byId("student-orders").replaceChildren();
+    byId("student-orders").removeAttribute("aria-busy");
     queueRequest = null;
     cart.clear();
-    const staff = user?.role === "STAFF";
     byId("account").hidden = !user;
-    byId("student-nav").hidden = !user || staff;
+    byId("student-nav").hidden = !user;
     byId("account-name").textContent = user?.name || "";
     byId("account-initial").textContent = user?.name?.trim().slice(0, 1).toUpperCase() || "";
     byId("auth").hidden = Boolean(user);
-    byId("staff").hidden = !staff;
-    byId("student").hidden = !user || staff;
-    toggleAuth(false);
-    if (staff) refreshOrders();
-    else if (user) {
+    byId("student").hidden = !user;
+    setLoginRole(loginRole, false);
+    if (user) {
         switchStudentView(false);
         renderCart();
         loadMenu();
@@ -605,7 +504,10 @@ async function authenticate(event, operation) {
     const submit = form.querySelector('button[type="submit"]');
     const visibility = form.querySelector(".password-toggle");
     const data = Object.fromEntries(new FormData(form));
-    if (operation === "login") data.rememberMe = byId("remember-browser").checked;
+    if (operation === "login") {
+        data.rememberMe = byId("remember-browser").checked;
+        data.role = loginRole;
+    }
     setPasswordVisibility(visibility, false);
     if (operation === "register" && data.password !== byId("confirm-password").value) {
         failure(new Error("The passwords do not match."));
@@ -620,7 +522,7 @@ async function authenticate(event, operation) {
         const session = await request("auth/" + operation, { method: "POST", data });
         showSession(session);
         form.reset();
-        if (user) byId("sign-out").focus();
+        if (user && user.role !== "STAFF") byId("sign-out").focus();
         else if (operation === "register") notice("Account created. Sign in to continue.");
     } catch (error) {
         failure(error);
@@ -634,6 +536,13 @@ async function authenticate(event, operation) {
 for (const control of document.querySelectorAll(".password-toggle")) {
     control.addEventListener("click", () => setPasswordVisibility(control, !control.hasAttribute("data-visible")));
 }
+
+byId("login-role-toggle").addEventListener("click", (event) => {
+    const control = event.target.closest("[data-login-role]");
+    if (!control) return;
+    notice();
+    setLoginRole(control.dataset.loginRole, true);
+});
 
 byId("auth-toggle").addEventListener("click", () => {
     notice();
@@ -673,18 +582,15 @@ byId("view-cart").addEventListener("click", () => {
     heading.focus({ preventScroll: true });
 });
 byId("refresh-orders").addEventListener("click", () => { notice(); refreshOrders(); });
-byId("refresh-queue").addEventListener("click", () => { notice(); refreshOrders(); });
-for (const group of document.querySelectorAll(".order-filters")) {
-    group.addEventListener("click", (event) => {
-        const control = event.target.closest("[data-order-filter]");
-        if (!control) return;
-        orderFilter = control.dataset.orderFilter;
-        for (const filter of group.querySelectorAll("[data-order-filter]")) {
-            filter.setAttribute("aria-pressed", String(filter === control));
-        }
-        if (orderSnapshot) renderOrders();
-    });
-}
+byId("student-order-filters").addEventListener("click", (event) => {
+    const control = event.target.closest("[data-order-filter]");
+    if (!control) return;
+    orderFilter = control.dataset.orderFilter;
+    for (const filter of byId("student-order-filters").querySelectorAll("[data-order-filter]")) {
+        filter.setAttribute("aria-pressed", String(filter === control));
+    }
+    if (orderSnapshot) renderOrders();
+});
 byId("place-order").addEventListener("click", placeOrder);
 
 notice("Connecting to UniDine…");
@@ -697,6 +603,6 @@ request("auth/session").then((session) => {
 });
 
 setInterval(() => {
-    if (document.visibilityState === "visible" && user
-        && (user.role === "STAFF" || !byId("orders-view").hidden)) refreshOrders();
+    if (document.visibilityState === "visible" && user && user.role !== "STAFF"
+        && !byId("orders-view").hidden) refreshOrders();
 }, 5000);

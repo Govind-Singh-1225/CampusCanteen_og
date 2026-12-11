@@ -72,6 +72,11 @@ svg { display: block; }
 .auth-mark { width: 2.75rem; height: 2.75rem; margin-bottom: 1rem; background: var(--orange-light); color: var(--primary-dark); }
 .auth-panel h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
 .auth-panel > p { margin-top: .55rem; font-size: .95rem; }
+.role-toggle { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; margin-top: 1.15rem; padding: .3rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--cream); }
+.role-toggle-option { min-height: 2.55rem; border: 1px solid transparent; border-radius: .6rem; background: transparent; color: var(--muted); font-size: .88rem; font-weight: 700; transition: background-color .16s, color .16s, border-color .16s, box-shadow .16s; }
+.role-toggle-option:hover:not([aria-pressed="true"]) { color: var(--ink); background: var(--orange-light); }
+.role-toggle-option[aria-pressed="true"] { background: var(--surface); border-color: #eed6c6; color: var(--primary-dark); box-shadow: 0 2px 8px #6c381014; }
+.staff-login-note { margin-top: .4rem; font-size: .84rem; color: var(--muted); }
 form { display: grid; gap: .85rem; margin-block: 1.4rem .6rem; }
 label { display: grid; gap: .35rem; font-size: .875rem; font-weight: 650; }
 input { width: 100%; min-height: 2.95rem; padding: .65rem .85rem; border: 1px solid #d9c9bc; border-radius: .7rem; color: var(--ink); background: var(--surface); }

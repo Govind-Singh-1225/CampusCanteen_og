@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#FFF9F3">
+    <title>UniDine · Canteen Staff Dashboard</title>
+    <link rel="stylesheet" href="styles.css?v=role-toggle">
+    <link rel="stylesheet" href="menu.css?v=orange-canteen">
+    <link rel="stylesheet" href="orders.css?v=orange-canteen">
+    <link rel="stylesheet" href="staff.css?v=staff-dashboard">
+    <script src="shared.js?v=unidine-2" defer></script>
+    <script src="staff.js?v=staff-dashboard-2" defer></script>
+</head>
+<body>
+    <svg class="icon-definitions" aria-hidden="true" width="0" height="0">
+        <symbol id="brand-icon" viewBox="0 0 24 24">
+            <path d="M4 16h16M6 16a6 6 0 0 1 12 0M12 8V6M3 19h18"/>
+        </symbol>
+    </svg>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="staff-brand-group">
+                <a class="brand" href="staff.html">
+                    <span class="brand-mark"><svg aria-hidden="true"><use href="#brand-icon"/></svg></span>
+                    <span>Uni<span class="brand-accent">Dine</span></span>
+                </a>
+                <span class="staff-portal-badge">Staff Portal</span>
+            </div>
+            <div id="account" class="account" hidden>
+                <span id="account-initial" class="account-initial" aria-hidden="true"></span>
+                <span id="account-name"></span>
+                <button id="sign-out" class="button outline" type="button">Sign out</button>
+            </div>
+        </div>
+    </header>
+
+    <main id="main" class="shell">
+        <noscript><p>Enable JavaScript to use the UniDine Staff Dashboard.</p></noscript>
+        <p id="notice" class="notice" role="status" hidden></p>
+
+        <section id="staff-loading" class="panel staff-gate" aria-live="polite">
+            <p class="order-state order-loading">Verifying staff session…</p>
+        </section>
+
+        <section id="staff-dashboard" class="staff-dashboard" hidden>
+            <nav class="staff-sidebar" aria-label="Staff navigation">
+                <div class="staff-workspace">
+                    <span class="staff-workspace-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" focusable="false"><path d="M4 19h16M5 16a7 7 0 0 1 14 0M3 16h18M12 6v1"/><circle cx="12" cy="5" r="1"/></svg>
+                    </span>
+                    <div>
+                        <strong>Canteen counter</strong>
+                        <span class="staff-live-indicator">Live sync</span>
+                    </div>
+                </div>
+                <button type="button" class="staff-nav-btn" data-staff-view="queue" aria-current="page">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 6H5v14h14V6h-3m-8 8h8m-8 3h5"/><rect x="8" y="3" width="8" height="5" rx="1"/></svg>
+                    <span>Order queue</span>
+                    <span id="nav-queue-badge" class="staff-nav-badge" hidden>0</span>
+                </button>
+                <button type="button" class="staff-nav-btn" data-staff-view="take-order">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+                    <span>Take order</span>
+                </button>
+                <button type="button" class="staff-nav-btn" data-staff-view="history">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+                    <span>All orders</span>
+                </button>
+                <button type="button" class="staff-nav-btn" data-staff-view="menu-manage">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                    <span>Menu items</span>
+                </button>
+            </nav>
+
+            <div class="staff-content">
+                <section id="staff-queue-view" class="staff-view" aria-labelledby="staff-heading">
+                    <div class="section-heading orders-heading">
+                        <div>
+                            <h1 id="staff-heading" tabindex="-1">Order queue</h1>
+                            <p>Track incoming orders, edit active items, and manage pickups at the counter.</p>
+                        </div>
+                        <div class="staff-header-actions">
+                            <button id="quick-take-order" class="button primary" type="button">+ Take order</button>
+                            <button id="refresh-orders" class="button outline" type="button">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-2 6m2-11v5h-5"/></svg>Refresh
+                            </button>
+                        </div>
+                    </div>
+
+                    <dl class="staff-metrics" aria-label="Order queue totals">
+                        <div class="staff-metric total"><dt>Active orders</dt><dd id="staff-active-count">–</dd></div>
+                        <div class="staff-metric placed"><dt>New orders</dt><dd id="staff-placed-count">–</dd></div>
+                        <div class="staff-metric preparing"><dt>Preparing</dt><dd id="staff-preparing-count">–</dd></div>
+                        <div class="staff-metric ready"><dt>Ready for pickup</dt><dd id="staff-ready-count">–</dd></div>
+                        <div class="staff-metric delivered"><dt>Delivered</dt><dd id="staff-delivered-count">–</dd></div>
+                    </dl>
+
+                    <div class="staff-toolbar">
+                        <div id="staff-queue-filters" class="order-filters" role="group" aria-label="Filter the order queue">
+                            <button type="button" data-queue-filter="ALL_ACTIVE" aria-pressed="true">All active</button>
+                            <button type="button" data-queue-filter="PLACED" aria-pressed="false">New</button>
+                            <button type="button" data-queue-filter="PREPARING" aria-pressed="false">Preparing</button>
+                            <button type="button" data-queue-filter="READY" aria-pressed="false">Ready</button>
+                        </div>
+                        <label class="staff-search" for="queue-search">
+                            <span class="menu-visually-hidden">Search active orders</span>
+                            <input id="queue-search" type="search" placeholder="Search token or customer…" autocomplete="off">
+                        </label>
+                    </div>
+                    <div class="staff-queue-meta">
+                        <span id="staff-queue-count" class="staff-queue-count" hidden></span>
+                    </div>
+                    <div id="staff-orders" class="order-list"></div>
+                </section>
+
+                <section id="staff-take-order-view" class="staff-view" aria-labelledby="take-order-heading" hidden>
+                    <div class="section-heading orders-heading">
+                        <div>
+                            <h1 id="take-order-heading" tabindex="-1">Take counter order</h1>
+                            <p>Build an order for a walk-in guest or attach it to a registered student.</p>
+                        </div>
+                        <button id="refresh-pos-menu" class="button outline" type="button">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-2 6m2-11v5h-5"/></svg>Refresh menu
+                        </button>
+                    </div>
+
+                    <div class="menu-layout staff-pos-layout">
+                        <div class="menu-browse">
+                            <label class="menu-search" for="pos-menu-search">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+                                <span class="menu-visually-hidden">Search dishes</span>
+                                <input id="pos-menu-search" type="search" placeholder="Search dishes or categories…" autocomplete="off">
+                            </label>
+                            <nav id="pos-menu-categories" class="menu-categories" aria-label="Filter dishes by category" hidden></nav>
+                            <div id="pos-menu-items" class="menu-sections"></div>
+                        </div>
+
+                        <aside class="panel cart staff-ticket" aria-labelledby="ticket-heading">
+                            <div class="cart-header">
+                                <div>
+                                    <h2 id="ticket-heading" tabindex="-1">Order ticket</h2>
+                                    <p>Counter checkout</p>
+                                </div>
+                                <span id="ticket-count" class="cart-count" aria-live="polite">0 items</span>
+                            </div>
+
+                            <div class="ticket-options">
+                                <div class="ticket-field">
+                                    <label for="ticket-student-email">Customer (optional student email)</label>
+                                    <div class="student-lookup-row">
+                                        <input id="ticket-student-email" type="email" placeholder="Leave blank for walk-in counter" autocomplete="off" list="student-suggestions">
+                                        <button id="clear-student-email" class="button outline" type="button" hidden>Walk-in</button>
+                                    </div>
+                                    <datalist id="student-suggestions"></datalist>
+                                    <p id="ticket-customer-hint" class="ticket-hint">Recorded as a walk-in counter order.</p>
+                                </div>
+
+                                <div class="ticket-field">
+                                    <span class="ticket-label">Initial status</span>
+                                    <div id="ticket-status-toggle" class="role-toggle ticket-status-toggle" role="group" aria-label="Initial order status">
+                                        <button type="button" class="role-toggle-option" data-initial-status="PLACED" aria-pressed="true">Placed</button>
+                                        <button type="button" class="role-toggle-option" data-initial-status="PREPARING" aria-pressed="false">Start preparing</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <ul id="ticket-items" class="cart-items"></ul>
+                            <template id="empty-ticket">
+                                <li class="cart-empty">
+                                    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 12h18l2 15H5zM11 13V9a5 5 0 0 1 10 0v4"/><path d="M13 20h6"/></svg>
+                                    <strong>No items added yet</strong>
+                                    <p>Tap + Add on dishes from the left to build the order.</p>
+                                </li>
+                            </template>
+
+                            <div class="cart-summary">
+                                <div class="cart-total"><span>Order total</span><strong id="ticket-total">₹0.00</strong></div>
+                                <div class="ticket-submit-row">
+                                    <button id="clear-ticket" class="button outline" type="button" disabled>Clear</button>
+                                    <button id="submit-counter-order" class="button primary" type="button" disabled>Create order</button>
+                                </div>
+                            </div>
+                        </aside>
+                    </div>
+                </section>
+
+                <section id="staff-history-view" class="staff-view" aria-labelledby="history-heading" hidden>
+                    <div class="section-heading orders-heading">
+                        <div>
+                            <h1 id="history-heading" tabindex="-1">All orders</h1>
+                            <p>Review active, delivered, and cancelled orders and manage status updates.</p>
+                        </div>
+                        <button id="refresh-history" class="button outline" type="button">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-2 6m2-11v5h-5"/></svg>Refresh
+                        </button>
+                    </div>
+
+                    <div class="staff-toolbar">
+                        <div id="staff-history-filters" class="order-filters" role="group" aria-label="Filter all orders">
+                            <button type="button" data-history-filter="ALL" aria-pressed="true">All</button>
+                            <button type="button" data-history-filter="PLACED" aria-pressed="false">Placed</button>
+                            <button type="button" data-history-filter="PREPARING" aria-pressed="false">Preparing</button>
+                            <button type="button" data-history-filter="READY" aria-pressed="false">Ready</button>
+                            <button type="button" data-history-filter="DELIVERED" aria-pressed="false">Delivered</button>
+                            <button type="button" data-history-filter="CANCELLED" aria-pressed="false">Cancelled</button>
+                        </div>
+                        <label class="staff-search" for="history-search">
+                            <span class="menu-visually-hidden">Search all orders</span>
+                            <input id="history-search" type="search" placeholder="Search token or customer…" autocomplete="off">
+                        </label>
+                    </div>
+                    <div class="staff-queue-meta">
+                        <span id="staff-history-summary" class="staff-queue-count" hidden></span>
+                    </div>
+                    <div id="staff-history-orders" class="order-list"></div>
+                </section>
+
+                <section id="staff-menu-view" class="staff-view" aria-labelledby="menu-manage-heading" hidden>
+                    <div class="section-heading orders-heading">
+                        <div>
+                            <h1 id="menu-manage-heading" tabindex="-1">Menu availability</h1>
+                            <p>Mark items sold out or available to keep ordering accurate for students and staff.</p>
+                        </div>
+                        <button id="refresh-manage-menu" class="button outline" type="button">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-2 6m2-11v5h-5"/></svg>Refresh
+                        </button>
+                    </div>
+
+                    <label class="menu-search" for="manage-menu-search">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+                        <span class="menu-visually-hidden">Search menu items</span>
+                        <input id="manage-menu-search" type="search" placeholder="Filter menu items…" autocomplete="off">
+                    </label>
+                    <div id="manage-menu-list" class="manage-menu-sections"></div>
+                </section>
+            </div>
+        </section>
+    </main>
+
+    <dialog id="edit-order-dialog" class="staff-dialog" aria-labelledby="edit-dialog-title">
+        <div class="staff-dialog-header">
+            <div>
+                <h2 id="edit-dialog-title">Edit order</h2>
+                <p id="edit-dialog-subtitle"></p>
+            </div>
+            <button id="close-edit-dialog" class="button outline" type="button" aria-label="Close editor">Close</button>
+        </div>
+        <p id="edit-dialog-error" class="notice error" hidden></p>
+        <div class="staff-dialog-body">
+            <section class="edit-current-section" aria-label="Order items">
+                <h3>Current items</h3>
+                <ul id="edit-order-items" class="cart-items"></ul>
+            </section>
+            <section class="edit-add-section" aria-label="Add menu items">
+                <h3>Add items</h3>
+                <label class="staff-search" for="edit-menu-search">
+                    <span class="menu-visually-hidden">Search dishes to add</span>
+                    <input id="edit-menu-search" type="search" placeholder="Search dishes to add…" autocomplete="off">
+                </label>
+                <ul id="edit-menu-catalog" class="edit-catalog-list"></ul>
+            </section>
+        </div>
+        <div class="staff-dialog-footer">
+            <div class="order-card-total">
+                <span>Updated total</span>
+                <strong id="edit-dialog-total">₹0.00</strong>
+            </div>
+            <div class="staff-dialog-actions">
+                <button id="cancel-edit-dialog" class="button outline" type="button">Cancel</button>
+                <button id="save-edit-dialog" class="button primary" type="button">Save changes</button>
+            </div>
+        </div>
+    </dialog>
+</body>
+</html>

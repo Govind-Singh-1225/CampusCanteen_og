@@ -1,6 +1,8 @@
 package edu.canteen.web;
 
 import edu.canteen.config.Database;
+import edu.canteen.model.User;
+import edu.canteen.model.User.Role;
 import edu.canteen.service.AuthService;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -14,7 +16,7 @@ public final class AuthServlet extends ApiServlet {
     private final AuthService auth = new AuthService();
 
     private record Registration(String name, String email, String password) {}
-    private record Login(String email, String password, boolean rememberMe) {}
+    private record Login(String email, String password, boolean rememberMe, Role role) {}
 
     @Override
     Object handle(HttpServletRequest request, HttpServletResponse response)
@@ -48,7 +50,13 @@ public final class AuthServlet extends ApiServlet {
             case "/login" -> {
                 requireMethod(request, response, "POST");
                 var details = body(request, Login.class);
-                var view = signIn(request, auth.login(details.email(), details.password()));
+                User authenticated = auth.login(details.email(), details.password());
+                if (details.role() != null && authenticated.role() != details.role()) {
+                    throw new ApiException(403, details.role() == Role.STAFF
+                            ? "This account is a User account. Switch the toggle to User to sign in."
+                            : "This is a Canteen Staff account. Switch the toggle to Canteen staff to sign in.");
+                }
+                var view = signIn(request, authenticated);
                 if (details.rememberMe()) {
                     rememberBrowser(request, response);
                 }

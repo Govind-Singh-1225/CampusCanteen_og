@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#FFF9F3">
     <title>UniDine</title>
-    <link rel="stylesheet" href="styles.css?v=remember-browser">
+    <link rel="stylesheet" href="styles.css?v=role-toggle">
     <link rel="stylesheet" href="menu.css?v=orange-canteen">
     <link rel="stylesheet" href="orders.css?v=orange-canteen">
-    <script src="app.js?v=unidine" defer></script>
+    <script src="shared.js?v=unidine-2" defer></script>
+    <script src="app.js?v=unidine-2" defer></script>
 </head>
 <body>
     <svg class="icon-definitions" aria-hidden="true" width="0" height="0">
@@ -53,7 +54,11 @@
             <div class="panel auth-panel">
                 <span class="auth-mark" aria-hidden="true"><svg><use href="#brand-icon"/></svg></span>
                 <h2 id="auth-heading">Sign in</h2>
-                <p id="auth-description">Sign in to order ahead or manage the pickup queue.</p>
+                <p id="auth-description">Sign in to order ahead from the campus menu.</p>
+                <div id="login-role-toggle" class="role-toggle" role="group" aria-label="Choose account type">
+                    <button type="button" class="role-toggle-option" data-login-role="STUDENT" aria-pressed="true">User</button>
+                    <button type="button" class="role-toggle-option" data-login-role="STAFF" aria-pressed="false">Canteen staff</button>
+                </div>
                 <form id="sign-in-form">
                     <label>Email <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
                     <div class="password-field">
@@ -84,6 +89,7 @@
                     <button class="button primary" type="submit">Create account</button>
                 </form>
                 <button id="auth-toggle" class="link-button" type="button">Create a student account</button>
+                <p id="staff-login-note" class="staff-login-note" hidden>Staff accounts are provisioned by the canteen administrator.</p>
             </div>
         </section>
 
@@ -171,57 +177,6 @@
                 </div>
                 <div id="student-orders" class="order-list"></div>
             </section>
-        </section>
-
-        <section id="staff" class="staff-dashboard" hidden>
-            <nav class="staff-sidebar" aria-label="Staff navigation">
-                <div class="staff-workspace">
-                    <span class="staff-workspace-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" focusable="false"><path d="M4 19h16M5 16a7 7 0 0 1 14 0M3 16h18M12 6v1"/><circle cx="12" cy="5" r="1"/></svg>
-                    </span>
-                    <strong>Canteen counter</strong>
-                </div>
-                <a href="#staff-overview">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>
-                    Overview
-                </a>
-                <a href="#staff-queue">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 6H5v14h14V6h-3m-8 8h8m-8 3h5"/><rect x="8" y="3" width="8" height="5" rx="1"/></svg>
-                    Order queue
-                </a>
-            </nav>
-            <div class="staff-content">
-                <section id="staff-overview" aria-labelledby="staff-heading">
-                    <div class="section-heading orders-heading">
-                        <div>
-                            <h1 id="staff-heading" tabindex="-1">Order overview</h1>
-                            <p>Manage preparation and pickups at the canteen counter.</p>
-                        </div>
-                        <button id="refresh-queue" class="button outline" type="button">
-                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-2 6m2-11v5h-5"/></svg>Refresh
-                        </button>
-                    </div>
-                    <dl class="staff-metrics" aria-label="Order queue totals">
-                        <div class="staff-metric total"><dt>Active orders</dt><dd id="staff-active-count">–</dd></div>
-                        <div class="staff-metric placed"><dt>New orders</dt><dd id="staff-placed-count">–</dd></div>
-                        <div class="staff-metric preparing"><dt>Preparing</dt><dd id="staff-preparing-count">–</dd></div>
-                        <div class="staff-metric ready"><dt>Ready for pickup</dt><dd id="staff-ready-count">–</dd></div>
-                    </dl>
-                </section>
-                <section id="staff-queue" class="staff-queue" aria-labelledby="staff-queue-heading">
-                    <div class="section-heading staff-queue-heading">
-                        <h2 id="staff-queue-heading" tabindex="-1">Order queue</h2>
-                        <span id="staff-queue-count" class="staff-queue-count" hidden></span>
-                    </div>
-                    <div id="staff-order-filters" class="order-filters" role="group" aria-label="Filter the order queue">
-                        <button type="button" data-order-filter="ALL" aria-pressed="true">All active</button>
-                        <button type="button" data-order-filter="PLACED" aria-pressed="false">New</button>
-                        <button type="button" data-order-filter="PREPARING" aria-pressed="false">Preparing</button>
-                        <button type="button" data-order-filter="READY" aria-pressed="false">Ready</button>
-                    </div>
-                    <div id="staff-orders" class="order-list"></div>
-                </section>
-            </div>
         </section>
     </main>
 </body>

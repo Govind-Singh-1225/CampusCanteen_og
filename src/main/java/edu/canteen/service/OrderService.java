@@ -2,6 +2,7 @@ package edu.canteen.service;
 
 import edu.canteen.config.Database;
 import edu.canteen.dao.OrderDao;
+import edu.canteen.dao.UserDao;
 import edu.canteen.model.Order;
 import edu.canteen.model.OrderItem;
 import edu.canteen.model.OrderStatus;
@@ -13,6 +14,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public final class OrderService {
@@ -22,6 +24,7 @@ public final class OrderService {
     private static final BigDecimal MAX_ORDER_TOTAL = new BigDecimal("99999999.99");
 
     private final OrderDao orderDao = new OrderDao();
+    private final UserDao userDao = new UserDao();
 
     public record CartItem(Long menuItemId, Integer quantity) {
     }
@@ -63,6 +66,89 @@ public final class OrderService {
         }
     }
 
+    public List<StaffOrder> allStaffOrders() throws SQLException {
+        try (Connection connection = Database.open()) {
+            return orderDao.allStaffOrders(connection);
+        }
+    }
+
+    public StaffOrder placeStaffOrder(long staffId, String studentEmail, List<CartItem> items,
+                                      OrderStatus initialStatus) throws SQLException {
+        OrderStatus status = initialStatus == null ? OrderStatus.PLACED : initialStatus;
+        if (status != OrderStatus.PLACED && status != OrderStatus.PREPARING) {
+            throw new ApiException(400, "Counter orders must start as Placed or Preparing.");
+        }
+        Map<Long, Integer> quantities = validateCart(items);
+        return inTransaction(connection -> {
+            long customerId = staffId;
+            if (studentEmail != null && !studentEmail.isBlank()) {
+                String normalized = studentEmail.strip().toLowerCase(Locale.ROOT);
+                customerId = userDao.findStudentByEmail(connection, normalized)
+                        .orElseThrow(() -> new ApiException(404, "No student account found for " + normalized + "."))
+                        .id();
+            }
+            Map<Long, OrderItem> available = orderDao.readAvailableItems(connection, quantities);
+            if (available.size() != quantities.size()) {
+                throw new ApiException(409, "Some items are no longer available. Refresh the menu and try again.");
+            }
+            BigDecimal total = computeTotal(available);
+            long orderId = orderDao.insert(connection, customerId, status, total, available);
+            return requireStaffOrder(connection, orderId);
+        });
+    }
+
+    public StaffOrder staffUpdateStatus(long orderId, OrderStatus target, OrderStatus expectedStatus)
+            throws SQLException {
+        if (target == null) {
+            throw new ApiException(400, "Choose a target order status.");
+        }
+        return inTransaction(connection -> {
+            OrderStatus expected = expectedStatus;
+            if (expected == null) {
+                expected = switch (target) {
+                    case PREPARING -> OrderStatus.PLACED;
+                    case READY -> OrderStatus.PREPARING;
+                    case DELIVERED -> OrderStatus.READY;
+                    case CANCELLED -> {
+                        OrderStatus current = orderDao.lockOrderStatus(connection, orderId)
+                                .orElseThrow(() -> new ApiException(404, "Order not found."));
+                        if (current == OrderStatus.DELIVERED || current == OrderStatus.CANCELLED) {
+                            throw new ApiException(409, "Delivered or cancelled orders cannot be cancelled.");
+                        }
+                        yield current;
+                    }
+                    default -> throw new ApiException(400, "Choose PREPARING, READY, DELIVERED, or CANCELLED.");
+                };
+            } else if (!isValidStaffTransition(expected, target)) {
+                throw new ApiException(400, "Invalid order status transition.");
+            }
+            boolean changed = orderDao.changeStatus(connection, orderId, null, expected, target);
+            StaffOrder order = requireStaffOrder(connection, orderId);
+            if (!changed) {
+                throw new ApiException(409, "The order status has changed. Refresh and try again.");
+            }
+            return order;
+        });
+    }
+
+    public StaffOrder updateOrderItems(long orderId, List<CartItem> items) throws SQLException {
+        Map<Long, Integer> quantities = validateCart(items);
+        return inTransaction(connection -> {
+            OrderStatus current = orderDao.lockOrderStatus(connection, orderId)
+                    .orElseThrow(() -> new ApiException(404, "Order not found."));
+            if (current != OrderStatus.PLACED && current != OrderStatus.PREPARING) {
+                throw new ApiException(409, "Only placed or preparing orders can be edited.");
+            }
+            Map<Long, OrderItem> resolved = orderDao.readEditableItems(connection, orderId, quantities);
+            if (resolved.size() != quantities.size()) {
+                throw new ApiException(409, "Some selected items are unavailable. Refresh the menu and try again.");
+            }
+            BigDecimal total = computeTotal(resolved);
+            orderDao.replaceItems(connection, orderId, total, resolved);
+            return requireStaffOrder(connection, orderId);
+        });
+    }
+
     public Order cancel(long studentId, long orderId) throws SQLException {
         return changeStatus(orderId, studentId, OrderStatus.PLACED, OrderStatus.CANCELLED);
     }
@@ -97,6 +183,30 @@ public final class OrderService {
                 .orElseThrow(() -> new ApiException(404, "Order not found."));
     }
 
+    private StaffOrder requireStaffOrder(Connection connection, long orderId) throws SQLException {
+        return orderDao.findStaffOrder(connection, orderId)
+                .orElseThrow(() -> new ApiException(404, "Order not found."));
+    }
+
+    private BigDecimal computeTotal(Map<Long, OrderItem> items) {
+        BigDecimal total = items.values().stream()
+                .map(OrderItem::subtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (total.compareTo(MAX_ORDER_TOTAL) > 0) {
+            throw new ApiException(400, "The order total is too large.");
+        }
+        return total;
+    }
+
+    private static boolean isValidStaffTransition(OrderStatus from, OrderStatus to) {
+        return switch (from) {
+            case PLACED -> to == OrderStatus.PREPARING || to == OrderStatus.CANCELLED;
+            case PREPARING -> to == OrderStatus.READY || to == OrderStatus.CANCELLED;
+            case READY -> to == OrderStatus.DELIVERED || to == OrderStatus.CANCELLED;
+            case DELIVERED, CANCELLED -> false;
+        };
+    }
+
     private Map<Long, Integer> validateCart(List<CartItem> items) {
         if (items == null || items.isEmpty()) {
             throw new ApiException(400, "Add at least one item to your cart.");
@@ -118,13 +228,13 @@ public final class OrderService {
         return quantities;
     }
 
-    private Order inTransaction(OrderWork work) throws SQLException {
+    private <T> T inTransaction(TransactionWork<T> work) throws SQLException {
         try (Connection connection = Database.open()) {
             connection.setAutoCommit(false);
             try {
-                Order order = work.execute(connection);
+                T result = work.execute(connection);
                 connection.commit();
-                return order;
+                return result;
             } catch (SQLException | RuntimeException failure) {
                 try {
                     connection.rollback();
@@ -137,7 +247,7 @@ public final class OrderService {
     }
 
     @FunctionalInterface
-    private interface OrderWork {
-        Order execute(Connection connection) throws SQLException;
+    private interface TransactionWork<T> {
+        T execute(Connection connection) throws SQLException;
     }
 }
