@@ -118,8 +118,8 @@
 .menu-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; padding: 0; scroll-margin-block: 1rem; box-shadow: 0 3px 12px #49220b09; }
 .menu-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
 .menu-card { transition: box-shadow 180ms ease, transform 180ms ease; }
-.food-photo { aspect-ratio: 4 / 3; background-color: var(--orange-light); }
-.food-photo-tile { background-image: var(--photo-sheet); background-position: var(--photo-x) var(--photo-y); background-size: var(--photo-size); background-repeat: no-repeat; }
+.food-photo { aspect-ratio: 4 / 3; background-color: var(--orange-light); overflow: hidden; }
+.food-photo-img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .food-photo-placeholder { display: grid; place-items: center; color: var(--primary-dark); font-size: 1.25rem; }
 .menu-card-content { flex: 1; display: flex; flex-direction: column; gap: .25rem; padding: .8rem .9rem .95rem; }
 .menu-card h4, .menu-category-heading, .cart-product strong { overflow-wrap: anywhere; }

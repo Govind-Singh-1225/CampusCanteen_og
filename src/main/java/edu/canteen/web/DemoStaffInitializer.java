@@ -26,4 +26,9 @@ public final class DemoStaffInitializer implements ServletContextListener {
             event.getServletContext().log("Could not initialize embedded database or demo staff account.", exception);
         }
     }
+
+    @Override
+    public void contextDestroyed(ServletContextEvent event) {
+        Database.shutdown();
+    }
 }

@@ -92,7 +92,19 @@ public final class DatabaseInitializer {
             item(27, "Sweet Lassi", "Drinks", "40.00"),
             item(28, "Chocolate Brownie", "Desserts", "45.00"),
             item(29, "Fruit Custard", "Desserts", "40.00"),
-            item(30, "Rasmalai", "Desserts", "50.00")
+            item(30, "Rasmalai", "Desserts", "50.00"),
+            item(31, "Vada Pav", "Snacks", "25.00"),
+            item(32, "Pav Bhaji", "Snacks", "70.00"),
+            item(33, "Medu Vada", "Breakfast", "45.00"),
+            item(34, "Upma", "Breakfast", "35.00"),
+            item(35, "Veg Maggi", "Snacks", "40.00"),
+            item(36, "Chole Bhature", "Meals", "85.00"),
+            item(37, "Veg Fried Rice", "Meals", "70.00"),
+            item(38, "Paneer Butter Masala Bowl", "Meals", "95.00"),
+            item(39, "Filter Coffee", "Drinks", "25.00"),
+            item(40, "Watermelon Juice", "Drinks", "40.00"),
+            item(41, "Rose Falooda", "Desserts", "65.00"),
+            item(42, "Jalebi", "Desserts", "35.00")
     );
 
     private DatabaseInitializer() {

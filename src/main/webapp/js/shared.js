@@ -5,33 +5,26 @@ const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR
 const dateTime = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
 const menuCategoryOrder = ["Breakfast", "Snacks", "Meals", "Drinks", "Desserts"];
 
-// Names follow each photo grid from left to right and top to bottom.
-const photoSheets = [
-    {
-        file: "menu-grid.jpg", columns: 4, names: [
-            "Aloo Samosa", "Paneer Grilled Sandwich", "Veg Poha", "Chole Rice Bowl",
-            "Paneer Paratha", "Masala Chai", "Cold Coffee", "Veg Hakka Noodles",
-            "Idli Sambar", "Khaman Dhokla", "Mango Lassi", "Gulab Jamun"
-        ]
-    },
-    {
-        file: "menu-grid-extra-1.jpg", columns: 3, names: [
-            "Masala Dosa", "Aloo Paratha", "Masala Omelette Toast",
-            "Veg Puff", "Steamed Veg Momos", "Masala Fries",
-            "Veg Burger", "Spinach Corn Sandwich", "Rajma Rice Bowl"
-        ]
-    },
-    {
-        file: "menu-grid-extra-2.jpg", columns: 3, names: [
-            "Paneer Tikka Wrap", "Dal Tadka Rice Bowl", "Veg Biryani",
-            "Lemon Iced Tea", "Fresh Lime Soda", "Sweet Lassi",
-            "Chocolate Brownie", "Fruit Custard", "Rasmalai"
-        ]
-    }
+const menuPhotoNames = [
+    "Aloo Samosa", "Paneer Grilled Sandwich", "Veg Poha", "Chole Rice Bowl",
+    "Paneer Paratha", "Masala Chai", "Cold Coffee", "Veg Hakka Noodles",
+    "Idli Sambar", "Khaman Dhokla", "Mango Lassi", "Gulab Jamun",
+    "Masala Dosa", "Aloo Paratha", "Masala Omelette Toast",
+    "Veg Puff", "Steamed Veg Momos", "Masala Fries",
+    "Veg Burger", "Spinach Corn Sandwich", "Rajma Rice Bowl",
+    "Paneer Tikka Wrap", "Dal Tadka Rice Bowl", "Veg Biryani",
+    "Lemon Iced Tea", "Fresh Lime Soda", "Sweet Lassi",
+    "Chocolate Brownie", "Fruit Custard", "Rasmalai",
+    "Vada Pav", "Pav Bhaji", "Medu Vada", "Upma",
+    "Veg Maggi", "Chole Bhature", "Veg Fried Rice", "Paneer Butter Masala Bowl",
+    "Filter Coffee", "Watermelon Juice", "Rose Falooda", "Jalebi"
 ];
 
-const foodPhotos = new Map(photoSheets.flatMap(({ file, columns, names }) =>
-    names.map((name, tile) => [name, { file, columns, rows: names.length / columns, tile }])));
+function photoSlug(name) {
+    return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+const foodPhotos = new Map(menuPhotoNames.map((name) => [name, `assets/menu/${photoSlug(name)}.jpg`]));
 
 const statuses = {
     PLACED: { label: "Placed", next: "PREPARING", action: "Start preparing" },
@@ -67,19 +60,20 @@ function failure(error) {
 }
 
 function foodPhoto(name) {
-    const tileInfo = foodPhotos.get(name);
+    const src = foodPhotos.get(name);
     const photo = element("div", "food-photo");
     photo.setAttribute("aria-hidden", "true");
-    if (!tileInfo) {
+    if (!src) {
         photo.classList.add("food-photo-placeholder");
         photo.textContent = "🍽";
     } else {
-        const { file, columns, rows, tile } = tileInfo;
-        photo.classList.add("food-photo-tile");
-        photo.style.setProperty("--photo-sheet", `url("assets/${file}")`);
-        photo.style.setProperty("--photo-size", `${columns * 100}% ${rows * 100}%`);
-        photo.style.setProperty("--photo-x", ((tile % columns) * 100 / (columns - 1)) + "%");
-        photo.style.setProperty("--photo-y", (Math.floor(tile / columns) * 100 / (rows - 1)) + "%");
+        const img = document.createElement("img");
+        img.className = "food-photo-img";
+        img.src = src;
+        img.alt = "";
+        img.loading = "lazy";
+        img.decoding = "async";
+        photo.append(img);
     }
     return photo;
 }

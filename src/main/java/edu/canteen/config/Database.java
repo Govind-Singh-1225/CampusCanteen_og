@@ -3,7 +3,11 @@ package edu.canteen.config;
 import org.h2.jdbcx.JdbcDataSource;
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.Driver;
+import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.Enumeration;
 
 /**
  * Provides embedded H2 JDBC connections and ensures the database schema is initialized.
@@ -23,6 +27,25 @@ public final class Database {
         String url = resolveUrl();
         ensureInitialized(url);
         return openRaw(url);
+    }
+
+    /**
+     * Closes the embedded H2 database cleanly on webapp shutdown or redeploy so file locks are released.
+     */
+    public static void shutdown() {
+        synchronized (INIT_LOCK) {
+            String url = initializedUrl;
+            initializedUrl = null;
+            if (url != null) {
+                try (Connection connection = openRaw(url);
+                     Statement statement = connection.createStatement()) {
+                    statement.execute("SHUTDOWN");
+                } catch (SQLException ignored) {
+                    // Database may already be closed during container shutdown.
+                }
+            }
+            deregisterAppDrivers();
+        }
     }
 
     private static void ensureInitialized(String url) throws SQLException {
@@ -48,6 +71,21 @@ public final class Database {
         return dataSource.getConnection();
     }
 
+    private static void deregisterAppDrivers() {
+        ClassLoader loader = Database.class.getClassLoader();
+        Enumeration<Driver> drivers = DriverManager.getDrivers();
+        while (drivers.hasMoreElements()) {
+            Driver driver = drivers.nextElement();
+            if (driver.getClass().getClassLoader() == loader) {
+                try {
+                    DriverManager.deregisterDriver(driver);
+                } catch (SQLException ignored) {
+                    // Ignore deregistration errors on shutdown.
+                }
+            }
+        }
+    }
+
     private static String resolveUrl() {
         String configured = setting("canteen.db.url", "CANTEEN_DB_URL", null);
         if (configured != null) {
@@ -57,7 +95,7 @@ public final class Database {
                 .toAbsolutePath()
                 .normalize();
         String normalizedPath = dbFile.toString().replace('\\', '/');
-        return "jdbc:h2:file:" + normalizedPath + ";DB_CLOSE_DELAY=-1";
+        return "jdbc:h2:file:" + normalizedPath + ";AUTO_SERVER=TRUE";
     }
 
     private static String setting(String property, String envVar, String fallback) {

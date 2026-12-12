@@ -2,7 +2,7 @@
 
 Java course project (25CSE0202). Students can register, browse the menu, place orders, track a token, cancel waiting orders, and review their order history. Staff use a separate queue view to prepare and deliver orders.
 
-The entire backend runs in **Java using JDBC** with an embedded pure-Java **H2** database—no external database server or `.sql` setup files are required. On startup, Java automatically creates the tables, seeds the 30 default menu items, and ensures the demo staff account (`demostaff@gmail.com` / `staffdemo123`) exists.
+The entire backend runs in **Java using JDBC** with an embedded pure-Java **H2** database—no external database server or `.sql` setup files are required. On startup, Java automatically creates the tables, seeds the 42 default menu items, and ensures the demo staff account (`demostaff@gmail.com` / `staffdemo123`) exists.
 
 Double-click **Launch Campus Canteen.cmd** in File Explorer to build (if needed), start Tomcat on port 8080, and open the app in your default browser. On another PC, set `CATALINA_HOME` to the extracted Tomcat 10.1 folder before using the launcher.
 
@@ -64,7 +64,7 @@ By default, data persists in `<user-home>/.unidine/campus_canteen` via embedded 
 
 ## Backend walkthrough
 
-- `config/` opens embedded H2 JDBC connections (`Database`) and initializes the schema and 30 menu items directly from Java (`DatabaseInitializer`).
+- `config/` opens embedded H2 JDBC connections (`Database`) and initializes the schema and 42 menu items directly from Java (`DatabaseInitializer`).
 - `web/` receives JSON requests and enforces sessions, roles, and CSRF checks. `DemoStaffInitializer` initializes the database and demo staff account on startup.
 - `service/` handles authentication (`PBKDF2WithHmacSHA256`), checkout validation, server-side prices, and allowed status transitions.
 - `dao/` uses JDBC `PreparedStatement`s and row-level locking (`FOR UPDATE`) to read and write orders atomically inside transactions.
