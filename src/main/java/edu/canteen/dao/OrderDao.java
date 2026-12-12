@@ -41,7 +41,7 @@ public final class OrderDao {
                 FROM menu_items
                 WHERE available = TRUE AND id IN (%s)
                 ORDER BY id
-                FOR SHARE
+                FOR UPDATE
                 """.formatted(placeholders);
         Map<Long, OrderItem> items = new LinkedHashMap<>();
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -77,7 +77,7 @@ public final class OrderDao {
             statement.executeUpdate();
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 if (!keys.next()) {
-                    throw new SQLException("MySQL did not return an order ID");
+                    throw new SQLException("Database did not return an order ID");
                 }
                 orderId = keys.getLong(1);
             }
@@ -152,7 +152,7 @@ public final class OrderDao {
                 LEFT JOIN order_items oi ON oi.menu_item_id = m.id AND oi.order_id = ?
                 WHERE (m.available = TRUE OR oi.order_id IS NOT NULL) AND m.id IN (%s)
                 ORDER BY m.id
-                FOR SHARE
+                FOR UPDATE
                 """.formatted(placeholders);
         Map<Long, OrderItem> items = new LinkedHashMap<>();
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -218,7 +218,7 @@ public final class OrderDao {
                 WHERE id = ? AND status = ?
                 """;
         if (studentId != null) {
-            sql += "AND student_id = ?";
+            sql += " AND student_id = ?";
         }
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, target.name());

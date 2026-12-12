@@ -57,14 +57,6 @@ try {
             throw 'Maven could not build the app. Check the build output above.'
         }
     }
-    if (!$env:CANTEEN_DB_URL) { $env:CANTEEN_DB_URL = 'jdbc:mysql://localhost:3306/campus_canteen' }
-    if (!$env:CANTEEN_DB_USER) { $env:CANTEEN_DB_USER = 'canteen_app' }
-    if ($running -or !$env:CANTEEN_DB_PASSWORD) {
-        if ($running) { Write-Host 'The running app cannot reach MySQL. Enter the current database password to restart it.' }
-        $password = Read-Host "MySQL password for $env:CANTEEN_DB_USER" -AsSecureString
-        if (!$password.Length) { throw 'Enter the MySQL password to start the app.' }
-        $env:CANTEEN_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $password).Password
-    }
 
     $env:CATALINA_HOME = $tomcat
     $env:CATALINA_BASE = $tomcat
@@ -100,10 +92,7 @@ try {
                 exit 0
             }
             Stop-Process -InputObject $server -ErrorAction SilentlyContinue
-            if (Select-String -LiteralPath "$log.err.log" -SimpleMatch 'Access denied for user' -Quiet) {
-                throw "MySQL rejected the password for $env:CANTEEN_DB_USER. Run the launcher again and enter that database account's current password."
-            }
-            throw "MySQL is unavailable. Check that it is running and that the campus_canteen database is set up. Details: $log.err.log"
+            throw "Embedded Java database failed to initialize. Check $log.err.log"
         }
         Start-Sleep -Milliseconds 750
     }

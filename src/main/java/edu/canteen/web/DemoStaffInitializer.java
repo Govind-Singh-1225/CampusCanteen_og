@@ -1,5 +1,6 @@
 package edu.canteen.web;
 
+import edu.canteen.config.Database;
 import edu.canteen.dao.UserDao;
 import edu.canteen.service.AuthService;
 import jakarta.servlet.ServletContextEvent;
@@ -16,12 +17,13 @@ public final class DemoStaffInitializer implements ServletContextListener {
     @Override
     public void contextInitialized(ServletContextEvent event) {
         try {
+            Database.initialize();
             UserDao users = new UserDao();
             if (users.findCredentials(DEMO_STAFF_EMAIL) == null) {
                 new AuthService().createStaff(DEMO_STAFF_NAME, DEMO_STAFF_EMAIL, DEMO_STAFF_PASSWORD);
             }
         } catch (ApiException | SQLException exception) {
-            event.getServletContext().log("Could not ensure demo staff account exists.", exception);
+            event.getServletContext().log("Could not initialize embedded database or demo staff account.", exception);
         }
     }
 }

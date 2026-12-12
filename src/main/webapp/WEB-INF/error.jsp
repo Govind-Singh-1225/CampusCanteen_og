@@ -13,8 +13,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#FFF9F3">
     <title><%= missing ? "Page not found" : "Server error" %> | UniDine</title>
-    <link rel="stylesheet" href="<%= home %>error.css">
-    <script src="<%= home %>error.js" defer></script>
+    <link rel="stylesheet" href="<%= home %>css/error.css">
+    <script src="<%= home %>js/error.js" defer></script>
 </head>
 <body>
     <main class="error-layout">

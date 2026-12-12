@@ -22,7 +22,8 @@ public final class AuthService {
     private static final int SALT_BYTES = 16;
     private static final int HASH_BYTES = 32;
     private static final int MAX_PASSWORD_LENGTH = 128;
-    private static final int MYSQL_DUPLICATE_KEY = 1062;
+    private static final int H2_DUPLICATE_KEY = 23505;
+    private static final String SQLSTATE_UNIQUE_VIOLATION = "23505";
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Pattern EMAIL = Pattern.compile("[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+");
     private static final byte[] DUMMY_SALT = new byte[SALT_BYTES];
@@ -69,11 +70,16 @@ public final class AuthService {
         try {
             return users.insert(cleanName, normalizedEmail, passwordHash, role);
         } catch (SQLException exception) {
-            if (exception.getErrorCode() == MYSQL_DUPLICATE_KEY) {
+            if (isUniqueViolation(exception)) {
                 throw new ApiException(409, "An account already exists for this email.");
             }
             throw exception;
         }
+    }
+
+    private static boolean isUniqueViolation(SQLException exception) {
+        return SQLSTATE_UNIQUE_VIOLATION.equals(exception.getSQLState())
+                || exception.getErrorCode() == H2_DUPLICATE_KEY;
     }
 
     private static String normalizeEmail(String email) {

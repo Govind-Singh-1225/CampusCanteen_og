@@ -68,7 +68,7 @@ public final class UserDao {
 
     public List<StudentSummary> searchStudents(String query) throws SQLException {
         String clean = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
-        String escaped = clean.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        String escaped = clean.replace("!", "!!").replace("%", "!%").replace("_", "!_");
         String pattern = "%" + escaped + "%";
         String sql = clean.isEmpty()
                 ? "SELECT id, name, email FROM users WHERE role = 'STUDENT' ORDER BY name, id LIMIT 12"
@@ -76,7 +76,7 @@ public final class UserDao {
                   SELECT id, name, email
                   FROM users
                   WHERE role = 'STUDENT'
-                    AND (LOWER(name) LIKE ? ESCAPE '\\\\' OR LOWER(email) LIKE ? ESCAPE '\\\\')
+                    AND (LOWER(name) LIKE ? ESCAPE '!' OR LOWER(email) LIKE ? ESCAPE '!')
                   ORDER BY name, id
                   LIMIT 12
                   """;

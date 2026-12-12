@@ -36,7 +36,7 @@ public final class CreateStaff {
             System.err.println(exception.getMessage());
             exitCode = 1;
         } catch (SQLException exception) {
-            System.err.println("Database error. Check the CANTEEN_DB_* settings and that the schema is installed.");
+            System.err.println("Database error: " + exception.getMessage());
             exitCode = 1;
         } finally {
             Arrays.fill(password, '\0');
