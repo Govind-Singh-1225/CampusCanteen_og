@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="css/menu.css?v=unidine-4">
     <link rel="stylesheet" href="css/orders.css?v=orange-canteen">
     <link rel="stylesheet" href="css/staff.css?v=unidine-4">
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
     <script src="js/shared.js?v=unidine-4" defer></script>
     <script src="js/staff.js?v=unidine-4" defer></script>
 </head>
@@ -82,6 +83,9 @@
                             <p>Track incoming orders, edit active items, and manage pickups at the counter.</p>
                         </div>
                         <div class="staff-header-actions">
+                            <button id="scan-qr-button" class="button outline" type="button">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM14 14h2v2h-2z"/></svg>Scan QR
+                            </button>
                             <button id="quick-take-order" class="button primary" type="button">+ Take order</button>
                             <button id="refresh-orders" class="button outline" type="button">
                                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-2 6m2-11v5h-5"/></svg>Refresh
@@ -281,6 +285,26 @@
             <div class="staff-dialog-actions">
                 <button id="cancel-edit-dialog" class="button outline" type="button">Cancel</button>
                 <button id="save-edit-dialog" class="button primary" type="button">Save changes</button>
+            </div>
+        </div>
+    </dialog>
+    <dialog id="qr-scan-dialog" class="staff-dialog qr-dialog" aria-labelledby="qr-dialog-title">
+        <div class="staff-dialog-header">
+            <div>
+                <h2 id="qr-dialog-title">Scan pickup QR</h2>
+                <p id="qr-dialog-subtitle">Point the camera at the student's pickup QR code.</p>
+            </div>
+            <button id="close-qr-dialog" class="button outline" type="button" aria-label="Close QR scanner">Close</button>
+        </div>
+        <p id="qr-scan-feedback" class="notice" role="status" hidden></p>
+        <div class="qr-dialog-body">
+            <div id="qr-reader" class="qr-reader"></div>
+        </div>
+        <div class="staff-dialog-footer">
+            <span id="qr-scan-status" class="qr-scan-status">Starting camera…</span>
+            <div class="staff-dialog-actions">
+                <button id="scan-qr-again" class="button outline" type="button" hidden>Scan another</button>
+                <button id="cancel-qr-dialog" class="button outline" type="button">Close</button>
             </div>
         </div>
     </dialog>

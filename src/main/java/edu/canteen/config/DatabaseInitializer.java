@@ -43,11 +43,17 @@ public final class DatabaseInitializer {
                 student_id BIGINT NOT NULL,
                 status VARCHAR(20) NOT NULL CHECK (status IN ('PLACED', 'PREPARING', 'READY', 'DELIVERED', 'CANCELLED')),
                 total DECIMAL(10,2) NOT NULL CHECK (total >= 0),
+                pickup_pin VARCHAR(4),
+                pin_generated_at TIMESTAMP,
+                pin_verified_at TIMESTAMP,
                 created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (student_id) REFERENCES users(id)
             )
             """,
+            "ALTER TABLE orders ADD COLUMN IF NOT EXISTS pickup_pin VARCHAR(4)",
+            "ALTER TABLE orders ADD COLUMN IF NOT EXISTS pin_generated_at TIMESTAMP",
+            "ALTER TABLE orders ADD COLUMN IF NOT EXISTS pin_verified_at TIMESTAMP",
             "CREATE INDEX IF NOT EXISTS idx_orders_student_history ON orders (student_id, id)",
             "CREATE INDEX IF NOT EXISTS idx_orders_active_queue ON orders (status, id)",
             """

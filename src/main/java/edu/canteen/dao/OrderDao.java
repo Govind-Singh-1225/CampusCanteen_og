@@ -23,7 +23,7 @@ import java.util.Optional;
 public final class OrderDao {
 
     private static final String ORDER_QUERY = """
-            SELECT o.id, o.status, o.total, o.created_at,
+            SELECT o.id, o.status, o.total, o.pickup_pin, o.created_at,
                    i.menu_item_id, i.item_name, i.quantity, i.unit_price%s
             FROM orders o
             LEFT JOIN order_items i ON i.order_id = o.id
@@ -103,7 +103,7 @@ public final class OrderDao {
     }
 
     public List<Order> history(Connection connection, long studentId) throws SQLException {
-        return readOrders(connection, "WHERE o.student_id = ? ORDER BY o.id DESC, i.menu_item_id", studentId);
+        return readOrders(connection, "WHERE o.student_id = ? ORDER BY o.id DESC, i.menu_item_id", true, studentId);
     }
 
     public List<StaffOrder> queue(Connection connection) throws SQLException {
@@ -204,10 +204,57 @@ public final class OrderDao {
 
     public Optional<Order> find(Connection connection, long orderId, Long studentId) throws SQLException {
         if (studentId == null) {
-            return readOrders(connection, "WHERE o.id = ? ORDER BY i.menu_item_id", orderId).stream().findFirst();
+            return readOrders(connection, "WHERE o.id = ? ORDER BY i.menu_item_id", false, orderId).stream().findFirst();
         }
-        return readOrders(connection, "WHERE o.id = ? AND o.student_id = ? ORDER BY i.menu_item_id", orderId, studentId)
+        return readOrders(connection, "WHERE o.id = ? AND o.student_id = ? ORDER BY i.menu_item_id", true, orderId, studentId)
                 .stream().findFirst();
+    }
+
+    public boolean markReadyWithUniquePin(Connection connection, long orderId, OrderStatus expected,
+                                          String pin) throws SQLException {
+        String sql = """
+                UPDATE orders
+                SET status = ?,
+                    pickup_pin = ?,
+                    pin_generated_at = CURRENT_TIMESTAMP,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                  AND status = ?
+                  AND NOT EXISTS (
+                      SELECT 1 FROM orders existing
+                      WHERE existing.status = 'READY'
+                        AND existing.pickup_pin = ?
+                        AND existing.id <> ?
+                  )
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, OrderStatus.READY.name());
+            statement.setString(2, pin);
+            statement.setLong(3, orderId);
+            statement.setString(4, expected.name());
+            statement.setString(5, pin);
+            statement.setLong(6, orderId);
+            return statement.executeUpdate() == 1;
+        }
+    }
+
+    public boolean verifyPickupPin(Connection connection, long orderId, String pin) throws SQLException {
+        String sql = """
+                UPDATE orders
+                SET status = ?,
+                    pin_verified_at = CURRENT_TIMESTAMP,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                  AND status = ?
+                  AND pickup_pin = ?
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, OrderStatus.DELIVERED.name());
+            statement.setLong(2, orderId);
+            statement.setString(3, OrderStatus.READY.name());
+            statement.setString(4, pin);
+            return statement.executeUpdate() == 1;
+        }
     }
 
     public boolean changeStatus(Connection connection, long orderId, Long studentId, OrderStatus expected,
@@ -231,9 +278,10 @@ public final class OrderDao {
         }
     }
 
-    private List<Order> readOrders(Connection connection, String suffix, long... parameters) throws SQLException {
+    private List<Order> readOrders(Connection connection, String suffix, boolean includePin, long... parameters)
+            throws SQLException {
         return read(connection, SELECT_ORDERS + suffix, false, parameters).stream()
-                .map(OrderRows::toOrder).toList();
+                .map(row -> row.toOrder(includePin)).toList();
     }
 
     private Collection<OrderRows> read(Connection connection, String sql, boolean staff, long... parameters)
@@ -250,7 +298,8 @@ public final class OrderDao {
                     OrderRows order = grouped.get(id);
                     if (order == null) {
                         order = new OrderRows(id, OrderStatus.valueOf(rows.getString("status")),
-                                rows.getBigDecimal("total"), rows.getTimestamp("created_at").toInstant().toString(),
+                                rows.getBigDecimal("total"), rows.getString("pickup_pin"),
+                                rows.getTimestamp("created_at").toInstant().toString(),
                                 new ArrayList<>(), staff ? rows.getString("student_name") : null,
                                 staff && "STAFF".equals(rows.getString("customer_role")));
                         grouped.put(id, order);
@@ -265,15 +314,19 @@ public final class OrderDao {
         return grouped.values();
     }
 
-    private record OrderRows(long id, OrderStatus status, BigDecimal total, String createdAt,
-                             List<OrderItem> items, String studentName, boolean counterOrder) {
+    private record OrderRows(long id, OrderStatus status, BigDecimal total, String pickupPin,
+                             String createdAt, List<OrderItem> items, String studentName,
+                             boolean counterOrder) {
 
-        Order toOrder() {
-            return new Order(id, String.format(Locale.ROOT, "CT-%06d", id), status, total, createdAt, items);
+        Order toOrder(boolean includePin) {
+            String visiblePin = includePin && status == OrderStatus.READY ? pickupPin : null;
+            return new Order(id, String.format(Locale.ROOT, "CT-%06d", id), status, total,
+                    createdAt, items, visiblePin);
         }
 
         StaffOrder toStaffOrder() {
-            return new StaffOrder(toOrder(), studentName, counterOrder);
+            boolean hasPin = status == OrderStatus.READY && pickupPin != null && !pickupPin.isBlank();
+            return new StaffOrder(toOrder(false), studentName, counterOrder, hasPin);
         }
     }
 }

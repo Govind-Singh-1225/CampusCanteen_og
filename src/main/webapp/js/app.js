@@ -283,6 +283,42 @@ function orderCard(order) {
 
     if (order.status !== "CANCELLED") card.append(orderProgress(order.status));
 
+    if (order.status === "READY" && order.pickupPin) {
+        const pickupCard = element("section", "pickup-handoff-card");
+        pickupCard.setAttribute("aria-label", "Counter pickup verification");
+
+        const pinBlock = element("div", "pickup-pin-block");
+        const spacedPin = String(order.pickupPin).split("").join(" ");
+        const pinValue = element("strong", "pickup-pin-code", spacedPin);
+        pinValue.setAttribute("aria-label", "Pickup PIN " + spacedPin);
+        pinBlock.append(
+            element("span", "pickup-pin-label", "Pickup PIN"),
+            pinValue,
+            element("p", "pickup-pin-hint", "Show this at the counter to collect your order")
+        );
+
+        const qrWrap = element("div", "pickup-qr-wrap");
+        const qrBox = element("div", "pickup-qr-box");
+        qrBox.setAttribute("aria-label", `QR code for order ${order.token}`);
+        if (typeof QRCode === "function") {
+            new QRCode(qrBox, {
+                text: JSON.stringify({ orderId: order.id, pin: order.pickupPin }),
+                width: 124,
+                height: 124,
+                colorDark: "#242424",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        } else {
+            qrBox.textContent = "QR unavailable offline";
+            qrBox.classList.add("pickup-qr-fallback");
+        }
+        qrWrap.append(qrBox);
+
+        pickupCard.append(pinBlock, qrWrap);
+        card.append(pickupCard);
+    }
+
     const lines = element("ul", "order-items");
     for (const item of order.items) {
         const line = element("li", "order-item");
@@ -305,7 +341,7 @@ function orderCard(order) {
         action.setAttribute("aria-label", action.textContent + " " + order.token);
         action.disabled = updating;
         footer.append(action);
-    } else if (order.status === "READY") {
+    } else if (order.status === "READY" && !order.pickupPin) {
         footer.append(element("span", "pickup-note", "Show this token at the counter"));
     }
     card.append(footer);

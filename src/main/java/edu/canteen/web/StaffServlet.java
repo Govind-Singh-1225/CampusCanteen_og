@@ -20,6 +20,7 @@ public final class StaffServlet extends ApiServlet {
     private final UserDao users = new UserDao();
 
     private record StatusChange(OrderStatus status, OrderStatus expectedStatus) {}
+    private record VerifyPickupRequest(String pin) {}
     private record CounterOrderRequest(String studentEmail, List<CartItem> items, OrderStatus initialStatus) {}
     private record ItemsUpdate(List<CartItem> items) {}
     private record AvailabilityUpdate(Boolean available) {}
@@ -66,6 +67,12 @@ public final class StaffServlet extends ApiServlet {
                 requireUser(request, Role.STAFF);
                 var change = body(request, StatusChange.class);
                 return orders.staffUpdateStatus(orderId(parts[2]), change.status(), change.expectedStatus());
+            }
+            if (parts.length == 4 && parts[1].equals("orders") && parts[3].equals("verify-pickup")) {
+                requireMethod(request, response, "POST");
+                requireUser(request, Role.STAFF);
+                var verify = body(request, VerifyPickupRequest.class);
+                return orders.verifyPickupPin(orderId(parts[2]), verify.pin());
             }
             if (parts.length == 4 && parts[1].equals("orders") && parts[3].equals("items")) {
                 requireMethod(request, response, "POST");

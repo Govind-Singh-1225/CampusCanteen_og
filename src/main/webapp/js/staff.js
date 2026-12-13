@@ -23,6 +23,14 @@ let studentLookupTimer = null;
 let editingOrder = null;
 const editItems = new Map();
 
+// Pickup PIN & QR verification state
+const pinDrafts = new Map();
+const pinErrors = new Map();
+const verifyingOrders = new Set();
+let qrScanner = null;
+let qrScanning = false;
+let qrProcessing = false;
+
 function request(path, options) {
     const owner = user;
     return apiRequest(path, options, {
@@ -128,6 +136,11 @@ function buildOrderCard(order) {
     total.append(element("span", "", "Total"), element("strong", "", money.format(order.total)));
     footer.append(total);
 
+    if (order.status !== "READY") {
+        pinDrafts.delete(order.id);
+        pinErrors.delete(order.id);
+    }
+
     if (isActiveStatus(order.status)) {
         const actions = element("div", "staff-card-actions");
         if (order.status === "PLACED" || order.status === "PREPARING") {
@@ -152,10 +165,10 @@ function buildOrderCard(order) {
                 confirmCancelId = order.id;
                 renderOrdersViews();
             });
-            cancelBtn.disabled = updating;
+            cancelBtn.disabled = updating || verifyingOrders.has(order.id);
             actions.append(cancelBtn);
         }
-        if (state.next) {
+        if (state.next && order.status !== "READY") {
             const advanceBtn = button(state.action, "primary", () => changeOrderStatus(order, state.next));
             advanceBtn.dataset.orderAction = order.id;
             advanceBtn.setAttribute("aria-label", state.action + " " + order.token);
@@ -163,6 +176,61 @@ function buildOrderCard(order) {
             actions.append(advanceBtn);
         }
         footer.append(actions);
+
+        if (order.status === "READY") {
+            const handoff = element("form", "staff-pin-handoff");
+            handoff.noValidate = true;
+
+            const row = element("div", "staff-pin-row");
+            const inputId = `pin-input-${order.id}-${Math.random().toString(36).slice(2, 6)}`;
+            const label = element("label", "menu-visually-hidden", `4-digit pickup PIN for ${order.token}`);
+            label.setAttribute("for", inputId);
+
+            const pinInput = document.createElement("input");
+            pinInput.id = inputId;
+            pinInput.className = "staff-pin-input";
+            pinInput.type = "text";
+            pinInput.maxLength = 4;
+            pinInput.inputMode = "numeric";
+            pinInput.pattern = "[0-9]{4}";
+            pinInput.autocomplete = "one-time-code";
+            pinInput.placeholder = "4-digit PIN";
+            pinInput.setAttribute("aria-label", `4-digit pickup PIN for ${order.token}`);
+            pinInput.dataset.pinInput = String(order.id);
+            pinInput.value = pinDrafts.get(order.id) || "";
+            const isVerifying = verifyingOrders.has(order.id);
+            pinInput.disabled = updating || isVerifying;
+
+            const verifyBtn = document.createElement("button");
+            verifyBtn.type = "submit";
+            verifyBtn.className = "button primary staff-verify-btn";
+            verifyBtn.textContent = isVerifying ? "Verifying…" : "Verify & Hand Off";
+            verifyBtn.disabled = updating || isVerifying;
+
+            const errorBox = element("p", "staff-pin-error", pinErrors.get(order.id) || "");
+            errorBox.setAttribute("role", "alert");
+            errorBox.hidden = !pinErrors.has(order.id);
+
+            pinInput.addEventListener("input", () => {
+                const cleaned = pinInput.value.replace(/\D/g, "").slice(0, 4);
+                if (pinInput.value !== cleaned) pinInput.value = cleaned;
+                pinDrafts.set(order.id, cleaned);
+                if (pinErrors.has(order.id)) {
+                    pinErrors.delete(order.id);
+                    errorBox.textContent = "";
+                    errorBox.hidden = true;
+                }
+            });
+
+            handoff.addEventListener("submit", (event) => {
+                event.preventDefault();
+                verifyOrderPickup(order, pinInput.value, { pinInput, verifyBtn, errorBox });
+            });
+
+            row.append(label, pinInput, verifyBtn);
+            handoff.append(row, errorBox);
+            footer.append(handoff);
+        }
     }
     card.append(footer);
     return card;
@@ -225,9 +293,26 @@ function renderHistoryView() {
 }
 
 function renderOrdersViews() {
+    const activeEl = document.activeElement;
+    const focusedPinOrderId = activeEl?.dataset?.pinInput || null;
+    const focusedViewContainer = focusedPinOrderId
+        ? (activeEl.closest("#staff-orders") ? "staff-orders" : activeEl.closest("#staff-history-orders") ? "staff-history-orders" : null)
+        : null;
+    const selectionStart = focusedPinOrderId ? activeEl.selectionStart : null;
+
     renderMetrics();
     renderQueueView();
     renderHistoryView();
+
+    if (focusedPinOrderId && focusedViewContainer) {
+        const replacement = byId(focusedViewContainer)?.querySelector(`[data-pin-input="${focusedPinOrderId}"]`);
+        if (replacement && !replacement.disabled) {
+            replacement.focus({ preventScroll: true });
+            if (selectionStart !== null) {
+                replacement.setSelectionRange(selectionStart, selectionStart);
+            }
+        }
+    }
 }
 
 function storeOrders(next) {
@@ -240,7 +325,7 @@ function storeOrders(next) {
 }
 
 async function refreshOrders() {
-    if (!user || updating || ordersRequest) return;
+    if (!user || updating || verifyingOrders.size > 0 || ordersRequest) return;
     const owner = user;
     const version = requestVersion;
     const pending = request("staff/orders");
@@ -290,6 +375,179 @@ async function changeOrderStatus(order, targetStatus) {
         renderOrdersViews();
         refreshOrders();
     }
+}
+
+async function verifyOrderPickup(order, rawPin, controls) {
+    if (updating || verifyingOrders.has(order.id)) return;
+    const pin = String(rawPin || "").trim();
+    if (!/^\d{4}$/.test(pin)) {
+        const message = "Enter the 4-digit pickup PIN.";
+        pinErrors.set(order.id, message);
+        controls.errorBox.textContent = message;
+        controls.errorBox.hidden = false;
+        controls.pinInput.focus();
+        return;
+    }
+
+    verifyingOrders.add(order.id);
+    requestVersion++;
+    notice();
+    pinErrors.delete(order.id);
+    controls.errorBox.textContent = "";
+    controls.errorBox.hidden = true;
+    controls.verifyBtn.disabled = true;
+    controls.verifyBtn.textContent = "Verifying…";
+    controls.pinInput.disabled = true;
+
+    try {
+        const updated = await request(`staff/orders/${order.id}/verify-pickup`, {
+            method: "POST",
+            data: { pin }
+        });
+        pinDrafts.delete(order.id);
+        pinErrors.delete(order.id);
+        const next = allOrders.map((prev) => (prev.id === updated.id ? updated : prev));
+        storeOrders(next);
+        notice(`${updated.token} · Verified and handed off`);
+    } catch (error) {
+        pinErrors.set(order.id, error.message);
+    } finally {
+        verifyingOrders.delete(order.id);
+        renderOrdersViews();
+        refreshOrders();
+    }
+}
+
+function showQrFeedback(message = "", error = false) {
+    const box = byId("qr-scan-feedback");
+    box.textContent = message;
+    box.classList.toggle("error", error);
+    box.hidden = !message;
+}
+
+async function stopQrScanner() {
+    const scanner = qrScanner;
+    const wasScanning = qrScanning;
+    qrScanner = null;
+    qrScanning = false;
+    qrProcessing = false;
+    if (!scanner) return;
+    try {
+        if (wasScanning) {
+            await scanner.stop();
+        }
+    } catch {
+        // Ignore stop errors if stream already ended
+    }
+    try {
+        scanner.clear();
+    } catch {
+        // Ignore DOM clear errors
+    }
+}
+
+async function handleQrDecoded(decodedText) {
+    if (qrProcessing) return;
+    let payload = null;
+    try {
+        payload = JSON.parse(decodedText);
+    } catch {
+        payload = null;
+    }
+    const orderId = Number(payload?.orderId);
+    const pin = typeof payload?.pin === "string" ? payload.pin.trim() : "";
+    if (!Number.isInteger(orderId) || orderId <= 0 || !/^\d{4}$/.test(pin)) {
+        qrProcessing = true;
+        showQrFeedback("Unrecognized QR code. Ask the student to show their UniDine pickup QR.", true);
+        setTimeout(() => { qrProcessing = false; }, 1200);
+        return;
+    }
+
+    qrProcessing = true;
+    requestVersion++;
+    showQrFeedback();
+    byId("qr-scan-status").textContent = "Verifying pickup…";
+    try {
+        const updated = await request(`staff/orders/${orderId}/verify-pickup`, {
+            method: "POST",
+            data: { pin }
+        });
+        pinDrafts.delete(updated.id);
+        pinErrors.delete(updated.id);
+        const next = allOrders.map((prev) => (prev.id === updated.id ? updated : prev));
+        storeOrders(next);
+        await stopQrScanner();
+        showQrFeedback(`Verified ${updated.token} — order marked delivered.`, false);
+        byId("qr-scan-status").textContent = "Handoff complete";
+        byId("scan-qr-again").hidden = false;
+        notice(`${updated.token} · Verified via QR and handed off`);
+        refreshOrders();
+    } catch (error) {
+        showQrFeedback(error.message, true);
+        byId("qr-scan-status").textContent = "Camera active — try scanning again";
+        setTimeout(() => { qrProcessing = false; }, 1500);
+    }
+}
+
+function describeCameraError(error) {
+    const name = error?.name || "";
+    const msg = String(error?.message || error || "");
+    if (name === "NotAllowedError" || name === "PermissionDeniedError" || /permission|denied|notallowed/i.test(msg)) {
+        return "Camera permission was denied. Allow camera access in your browser settings or enter the 4-digit PIN manually.";
+    }
+    if (name === "NotFoundError" || /notfound|no camera|requested device not found/i.test(msg)) {
+        return "No camera was detected on this device. Enter the 4-digit PIN manually on the order card.";
+    }
+    if (!window.isSecureContext) {
+        return "Camera access requires HTTPS or localhost. Enter the 4-digit PIN manually on the order card.";
+    }
+    return "Could not start the camera. Enter the 4-digit PIN manually on the order card.";
+}
+
+async function startQrScanner() {
+    await stopQrScanner();
+    showQrFeedback();
+    byId("scan-qr-again").hidden = true;
+    byId("qr-scan-status").textContent = "Starting camera…";
+
+    if (typeof Html5Qrcode !== "function") {
+        showQrFeedback("QR scanner library failed to load. Enter the 4-digit PIN manually.", true);
+        byId("qr-scan-status").textContent = "Scanner unavailable";
+        return;
+    }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+        showQrFeedback(describeCameraError(new Error("Camera API unavailable")), true);
+        byId("qr-scan-status").textContent = "Camera unavailable";
+        return;
+    }
+
+    const scanner = new Html5Qrcode("qr-reader");
+    qrScanner = scanner;
+    try {
+        await scanner.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            handleQrDecoded,
+            () => {}
+        );
+        if (!byId("qr-scan-dialog").open) {
+            await stopQrScanner();
+            return;
+        }
+        qrScanning = true;
+        byId("qr-scan-status").textContent = "Camera active — align QR code inside the frame";
+    } catch (error) {
+        qrScanner = null;
+        qrScanning = false;
+        showQrFeedback(describeCameraError(error), true);
+        byId("qr-scan-status").textContent = "Camera unavailable";
+    }
+}
+
+function openQrScanner() {
+    const dialog = byId("qr-scan-dialog");
+    if (!dialog.open) dialog.showModal();
+    startQrScanner();
 }
 
 // --- Take Counter Order (POS) ---
@@ -704,6 +962,12 @@ byId("quick-take-order").addEventListener("click", () => {
     byId("take-order-heading").focus();
 });
 
+byId("scan-qr-button").addEventListener("click", openQrScanner);
+byId("close-qr-dialog").addEventListener("click", () => byId("qr-scan-dialog").close());
+byId("cancel-qr-dialog").addEventListener("click", () => byId("qr-scan-dialog").close());
+byId("scan-qr-again").addEventListener("click", startQrScanner);
+byId("qr-scan-dialog").addEventListener("close", () => { stopQrScanner(); });
+
 byId("staff-queue-filters").addEventListener("click", (event) => {
     const control = event.target.closest("[data-queue-filter]");
     if (!control) return;
@@ -820,7 +1084,7 @@ request("auth/session").then((session) => {
 });
 
 setInterval(() => {
-    if (document.visibilityState === "visible" && user && !updating) {
+    if (document.visibilityState === "visible" && user && !updating && verifyingOrders.size === 0) {
         refreshOrders();
     }
 }, 5000);

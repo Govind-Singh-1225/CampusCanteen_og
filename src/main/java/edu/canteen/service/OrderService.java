@@ -10,6 +10,7 @@ import edu.canteen.model.StaffOrder;
 import edu.canteen.web.ApiException;
 
 import java.math.BigDecimal;
+import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
@@ -21,7 +22,10 @@ public final class OrderService {
 
     private static final int MAX_CART_LINES = 50;
     private static final int MAX_QUANTITY = 99;
+    private static final int MAX_PIN_ATTEMPTS = 10;
     private static final BigDecimal MAX_ORDER_TOTAL = new BigDecimal("99999999.99");
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final Object PIN_GENERATION_LOCK = new Object();
 
     private final OrderDao orderDao = new OrderDao();
     private final UserDao userDao = new UserDao();
@@ -102,13 +106,26 @@ public final class OrderService {
         if (target == null) {
             throw new ApiException(400, "Choose a target order status.");
         }
+        if (target == OrderStatus.DELIVERED) {
+            throw new ApiException(400, "Verify the student's 4-digit pickup PIN before marking the order delivered.");
+        }
+        if (target == OrderStatus.READY) {
+            OrderStatus expected = expectedStatus == null ? OrderStatus.PREPARING : expectedStatus;
+            if (!isValidStaffTransition(expected, OrderStatus.READY)) {
+                throw new ApiException(400, "Invalid order status transition.");
+            }
+            synchronized (PIN_GENERATION_LOCK) {
+                return inTransaction(connection -> {
+                    transitionToReady(connection, orderId, expected);
+                    return requireStaffOrder(connection, orderId);
+                });
+            }
+        }
         return inTransaction(connection -> {
             OrderStatus expected = expectedStatus;
             if (expected == null) {
                 expected = switch (target) {
                     case PREPARING -> OrderStatus.PLACED;
-                    case READY -> OrderStatus.PREPARING;
-                    case DELIVERED -> OrderStatus.READY;
                     case CANCELLED -> {
                         OrderStatus current = orderDao.lockOrderStatus(connection, orderId)
                                 .orElseThrow(() -> new ApiException(404, "Order not found."));
@@ -117,7 +134,7 @@ public final class OrderService {
                         }
                         yield current;
                     }
-                    default -> throw new ApiException(400, "Choose PREPARING, READY, DELIVERED, or CANCELLED.");
+                    default -> throw new ApiException(400, "Choose PREPARING, READY, or CANCELLED.");
                 };
             } else if (!isValidStaffTransition(expected, target)) {
                 throw new ApiException(400, "Invalid order status transition.");
@@ -128,6 +145,25 @@ public final class OrderService {
                 throw new ApiException(409, "The order status has changed. Refresh and try again.");
             }
             return order;
+        });
+    }
+
+    public StaffOrder verifyPickupPin(long orderId, String rawPin) throws SQLException {
+        String pin = normalizePin(rawPin);
+        return inTransaction(connection -> {
+            if (orderDao.verifyPickupPin(connection, orderId, pin)) {
+                return requireStaffOrder(connection, orderId);
+            }
+            OrderStatus current = orderDao.lockOrderStatus(connection, orderId)
+                    .orElseThrow(() -> new ApiException(404, "Order not found."));
+            if (current != OrderStatus.READY) {
+                throw new ApiException(409, current == OrderStatus.DELIVERED
+                        ? "Order has already been picked up and delivered."
+                        : current == OrderStatus.CANCELLED
+                            ? "Cancelled orders cannot be verified for pickup."
+                            : "Order is not ready for pickup yet.");
+            }
+            throw new ApiException(400, "Incorrect pickup PIN. Check the student's 4-digit PIN and try again.");
         });
     }
 
@@ -157,13 +193,59 @@ public final class OrderService {
         if (target == null) {
             throw new ApiException(400, "Choose a target order status.");
         }
+        if (target == OrderStatus.DELIVERED) {
+            throw new ApiException(400, "Verify the student's 4-digit pickup PIN before marking the order delivered.");
+        }
+        if (target == OrderStatus.READY) {
+            synchronized (PIN_GENERATION_LOCK) {
+                return inTransaction(connection -> {
+                    transitionToReady(connection, orderId, OrderStatus.PREPARING);
+                    return requireOrder(connection, orderId, null);
+                });
+            }
+        }
         OrderStatus expected = switch (target) {
             case PREPARING -> OrderStatus.PLACED;
-            case READY -> OrderStatus.PREPARING;
-            case DELIVERED -> OrderStatus.READY;
-            default -> throw new ApiException(400, "Choose PREPARING, READY, or DELIVERED.");
+            default -> throw new ApiException(400, "Choose PREPARING or READY.");
         };
         return changeStatus(orderId, null, expected, target);
+    }
+
+    private void transitionToReady(Connection connection, long orderId, OrderStatus expected)
+            throws SQLException {
+        OrderStatus current = orderDao.lockOrderStatus(connection, orderId)
+                .orElseThrow(() -> new ApiException(404, "Order not found."));
+        if (current != expected) {
+            throw new ApiException(409, "The order status has changed. Refresh and try again.");
+        }
+        for (int attempt = 0; attempt < MAX_PIN_ATTEMPTS; attempt++) {
+            String pin = generatePickupPin();
+            if (orderDao.markReadyWithUniquePin(connection, orderId, expected, pin)) {
+                return;
+            }
+        }
+        throw new ApiException(503, "Could not allocate a unique pickup PIN. Please try again.");
+    }
+
+    private static String generatePickupPin() {
+        return String.format(Locale.ROOT, "%04d", SECURE_RANDOM.nextInt(10_000));
+    }
+
+    private static String normalizePin(String rawPin) {
+        if (rawPin == null) {
+            throw new ApiException(400, "Enter a valid 4-digit pickup PIN.");
+        }
+        String trimmed = rawPin.strip();
+        if (trimmed.length() != 4) {
+            throw new ApiException(400, "Enter a valid 4-digit pickup PIN.");
+        }
+        for (int i = 0; i < trimmed.length(); i++) {
+            char c = trimmed.charAt(i);
+            if (c < '0' || c > '9') {
+                throw new ApiException(400, "Enter a valid 4-digit pickup PIN.");
+            }
+        }
+        return trimmed;
     }
 
     private Order changeStatus(long orderId, Long studentId, OrderStatus expected, OrderStatus target)
@@ -202,7 +284,7 @@ public final class OrderService {
         return switch (from) {
             case PLACED -> to == OrderStatus.PREPARING || to == OrderStatus.CANCELLED;
             case PREPARING -> to == OrderStatus.READY || to == OrderStatus.CANCELLED;
-            case READY -> to == OrderStatus.DELIVERED || to == OrderStatus.CANCELLED;
+            case READY -> to == OrderStatus.CANCELLED;
             case DELIVERED, CANCELLED -> false;
         };
     }
