@@ -1,11 +1,12 @@
 "use strict";
 
 const cart = new Map();
-const canteenPicks = ["Masala Dosa", "Paneer Tikka Wrap", "Mango Lassi"];
+const canteenPicks = ["Masala Dosa", "Paneer Tikka Wrap", "Chicken Tikka Roll", "Quinoa Sprouts Salad", "Mango Lassi"];
 let user = null;
 let csrfToken = null;
 let menu = [];
 let activeMenuCategory = "";
+let dietFilter = "ALL";
 let orders = [];
 let orderSnapshot = "";
 let orderFilter = "ALL";
@@ -28,35 +29,40 @@ function menuCard(item) {
     const card = element("article", "panel menu-card");
     card.id = "dish-" + item.id;
     const content = element("div", "menu-card-content");
+    const titleRow = element("div", "dish-title-row");
+    titleRow.append(dietBadge(item.veg), element("h4", "", item.name));
     const action = element("div", "menu-action");
     const add = button("+ Add", "primary", () => changeQuantity(item.id, 1));
     add.setAttribute("aria-label", "Add " + item.name + " to cart");
     add.dataset.focusKey = "add:" + item.id;
     action.append(element("strong", "price", money.format(item.price)), add);
-    content.append(element("h4", "", item.name));
+    content.append(titleRow);
     if (item.description) content.append(element("p", "dish-description", item.description));
     content.append(action);
     card.append(foodPhoto(item.name), content);
     return card;
 }
 
-function renderFeaturedDishes(visible) {
+function renderFeaturedDishes(visible, sourceMenu = menu) {
     const feature = byId("featured-menu");
     feature.hidden = !visible;
     if (!visible) return;
-    const selected = canteenPicks.map((name) => menu.find((item) => item.name === name)).filter(Boolean);
-    const alternatives = menu.filter((item) => !selected.includes(item) && foodPhotos.has(item.name));
+    const selected = canteenPicks.map((name) => sourceMenu.find((item) => item.name === name)).filter(Boolean);
+    const alternatives = sourceMenu.filter((item) => !selected.includes(item) && foodPhotos.has(item.name));
     const featured = [...selected, ...alternatives].slice(0, 3);
     feature.hidden = !featured.length;
     byId("featured-items").replaceChildren(...featured.map((item) => {
         const link = element("a", "featured-link");
         link.href = "#dish-" + item.id;
         const label = element("span", "featured-label");
-        label.append(element("strong", "", item.name), element("span", "", money.format(item.price)));
+        const nameLine = element("span", "featured-name-row");
+        nameLine.append(dietBadge(item.veg), element("strong", "", item.name));
+        label.append(nameLine, element("span", "featured-price", money.format(item.price)));
         link.append(foodPhoto(item.name), label);
         link.addEventListener("click", (event) => {
             event.preventDefault();
             const dish = byId("dish-" + item.id);
+            if (!dish) return;
             dish.scrollIntoView({ block: "center" });
             dish.querySelector("button").focus({ preventScroll: true });
         });
@@ -71,6 +77,9 @@ function renderMenu() {
     const search = byId("menu-search").value.trim().toLocaleLowerCase("en-IN");
     const focusedCategory = navigation.contains(document.activeElement)
         ? document.activeElement.dataset.menuCategory : undefined;
+    for (const option of byId("diet-toggle").querySelectorAll("[data-diet-filter]")) {
+        option.setAttribute("aria-pressed", String(option.dataset.dietFilter === dietFilter));
+    }
     list.replaceChildren();
     navigation.replaceChildren();
     navigation.hidden = !menu.length;
@@ -81,7 +90,9 @@ function renderMenu() {
         return;
     }
 
-    const groups = groupMenuByCategory(menu);
+    const dietaryMenu = menu.filter((item) =>
+        dietFilter === "ALL" || (dietFilter === "VEG" ? item.veg !== false : item.veg === false));
+    const groups = groupMenuByCategory(dietaryMenu);
     if (!groups.get(activeMenuCategory)?.length) activeMenuCategory = "";
 
     for (const category of ["", ...groups.keys()]) {
@@ -114,17 +125,18 @@ function renderMenu() {
         list.append(section);
     }
     count.textContent = `${shown} ${shown === 1 ? "dish" : "dishes"}`;
-    renderFeaturedDishes(!activeMenuCategory && !search);
+    renderFeaturedDishes(!activeMenuCategory && !search, dietaryMenu);
     if (!shown) {
         const empty = element("div", "panel menu-state empty");
         const reset = button("Clear filters", "outline", () => {
             byId("menu-search").value = "";
             activeMenuCategory = "";
+            dietFilter = "ALL";
             renderMenu();
             byId("menu-search").focus();
         });
         empty.append(element("h3", "", "No matching dishes"),
-            element("p", "", "Try another search or choose a different category."), reset);
+            element("p", "", "Try another search, dietary toggle, or category."), reset);
         list.append(empty);
     }
 }
@@ -172,6 +184,10 @@ function renderCart() {
     byId("cart-mobile-bar").hidden = !units;
     byId("cart-mobile-label").textContent = "View cart · " + itemCount;
     byId("cart-mobile-total").textContent = total;
+    const navBadge = byId("nav-cart-badge");
+    navBadge.textContent = units;
+    navBadge.hidden = units === 0;
+    byId("cart-nav").setAttribute("aria-label", units ? `View cart (${itemCount})` : "View cart");
     byId("place-order").disabled = !cart.size || updating;
     if (focused) {
         const controls = [...list.querySelectorAll("[data-focus-key]")];
@@ -477,6 +493,7 @@ function showSession(session) {
     orders = [];
     menu = [];
     activeMenuCategory = "";
+    dietFilter = "ALL";
     byId("menu-search").value = "";
     orderSnapshot = "";
     orderFilter = "ALL";
@@ -573,6 +590,23 @@ byId("orders-nav").addEventListener("click", () => {
     switchStudentView(true);
     byId("orders-heading").focus();
     refreshOrders();
+});
+byId("cart-nav").addEventListener("click", () => {
+    switchStudentView(false);
+    const cartAside = byId("cart-heading").closest(".cart");
+    cartAside.scrollIntoView({ behavior: "smooth", block: "start" });
+    byId("cart-heading").focus({ preventScroll: true });
+    cartAside.classList.remove("cart-highlight");
+    void cartAside.offsetWidth;
+    cartAside.classList.add("cart-highlight");
+    setTimeout(() => cartAside.classList.remove("cart-highlight"), 950);
+});
+byId("diet-toggle").addEventListener("click", (event) => {
+    const control = event.target.closest("[data-diet-filter]");
+    if (!control) return;
+    const next = control.dataset.dietFilter;
+    dietFilter = (next !== "ALL" && dietFilter === next) ? "ALL" : next;
+    if (menu.length) renderMenu();
 });
 byId("refresh-menu").addEventListener("click", () => { notice(); loadMenu(); });
 byId("menu-search").addEventListener("input", () => { if (menu.length) renderMenu(); });

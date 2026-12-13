@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#FFF9F3">
     <title>UniDine</title>
-    <link rel="stylesheet" href="css/styles.css?v=role-toggle">
-    <link rel="stylesheet" href="css/menu.css?v=unidine-3">
+    <link rel="stylesheet" href="css/styles.css?v=unidine-4">
+    <link rel="stylesheet" href="css/menu.css?v=unidine-4">
     <link rel="stylesheet" href="css/orders.css?v=orange-canteen">
-    <script src="js/shared.js?v=unidine-3" defer></script>
-    <script src="js/app.js?v=unidine-2" defer></script>
+    <script src="js/shared.js?v=unidine-4" defer></script>
+    <script src="js/app.js?v=unidine-4" defer></script>
 </head>
 <body>
     <svg class="icon-definitions" aria-hidden="true" width="0" height="0">
@@ -28,6 +28,11 @@
             <nav id="student-nav" class="student-navigation" aria-label="Student navigation" hidden>
                 <button id="menu-nav" class="nav-button" type="button" aria-current="page">Menu</button>
                 <button id="orders-nav" class="nav-button" type="button">My orders</button>
+                <button id="cart-nav" class="nav-button nav-cart-button" type="button" aria-label="View cart">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 7h12l1 13H5zM9 7V5a3 3 0 0 1 6 0v2"/></svg>
+                    <span>Cart</span>
+                    <span id="nav-cart-badge" class="nav-cart-badge" hidden>0</span>
+                </button>
             </nav>
             <div id="account" class="account" hidden>
                 <span id="account-initial" class="account-initial" aria-hidden="true"></span>
@@ -118,11 +123,22 @@
                             </div>
                             <button id="refresh-menu" class="button outline" type="button">Refresh menu</button>
                         </div>
-                        <label class="menu-search" for="menu-search">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
-                            <span class="menu-visually-hidden">Search the menu</span>
-                            <input id="menu-search" type="search" placeholder="Search dishes or categories" autocomplete="off">
-                        </label>
+                        <div class="menu-controls">
+                            <label class="menu-search" for="menu-search">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+                                <span class="menu-visually-hidden">Search the menu</span>
+                                <input id="menu-search" type="search" placeholder="Search dishes or categories" autocomplete="off">
+                            </label>
+                            <div id="diet-toggle" class="diet-toggle" role="group" aria-label="Filter by dietary preference">
+                                <button type="button" class="diet-toggle-option" data-diet-filter="ALL" aria-pressed="true">All</button>
+                                <button type="button" class="diet-toggle-option veg" data-diet-filter="VEG" aria-pressed="false">
+                                    <span class="diet-badge veg" aria-hidden="true"></span><span>Veg</span>
+                                </button>
+                                <button type="button" class="diet-toggle-option non-veg" data-diet-filter="NON_VEG" aria-pressed="false">
+                                    <span class="diet-badge non-veg" aria-hidden="true"></span><span>Non-Veg</span>
+                                </button>
+                            </div>
+                        </div>
                         <nav id="menu-categories" class="menu-categories" aria-label="Filter menu by category" hidden></nav>
                         <section id="featured-menu" class="featured-menu" aria-labelledby="featured-heading" hidden>
                             <h3 id="featured-heading">UniDine picks</h3>

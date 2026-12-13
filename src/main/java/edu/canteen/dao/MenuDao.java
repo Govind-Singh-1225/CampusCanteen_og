@@ -11,7 +11,7 @@ import java.util.Optional;
 public final class MenuDao {
     public List<MenuItem> available() throws SQLException {
         String sql = """
-                SELECT id, name, category, price
+                SELECT id, name, category, price, veg
                 FROM menu_items
                 WHERE available = TRUE
                 ORDER BY category, name, id
@@ -22,7 +22,8 @@ public final class MenuDao {
              var results = statement.executeQuery()) {
             while (results.next()) {
                 items.add(new MenuItem(results.getLong("id"), results.getString("name"),
-                        results.getString("category"), results.getBigDecimal("price")));
+                        results.getString("category"), results.getBigDecimal("price"),
+                        results.getBoolean("veg")));
             }
         }
         return items;
@@ -30,7 +31,7 @@ public final class MenuDao {
 
     public List<StaffMenuItem> allForStaff() throws SQLException {
         String sql = """
-                SELECT id, name, category, price, available
+                SELECT id, name, category, price, available, veg
                 FROM menu_items
                 ORDER BY category, name, id
                 """;
@@ -41,7 +42,7 @@ public final class MenuDao {
             while (results.next()) {
                 items.add(new StaffMenuItem(results.getLong("id"), results.getString("name"),
                         results.getString("category"), results.getBigDecimal("price"),
-                        results.getBoolean("available")));
+                        results.getBoolean("available"), results.getBoolean("veg")));
             }
         }
         return items;
@@ -49,7 +50,7 @@ public final class MenuDao {
 
     public Optional<StaffMenuItem> setAvailability(long id, boolean available) throws SQLException {
         String updateSql = "UPDATE menu_items SET available = ? WHERE id = ?";
-        String selectSql = "SELECT id, name, category, price, available FROM menu_items WHERE id = ?";
+        String selectSql = "SELECT id, name, category, price, available, veg FROM menu_items WHERE id = ?";
         try (var connection = Database.open()) {
             try (var update = connection.prepareStatement(updateSql)) {
                 update.setBoolean(1, available);
@@ -66,7 +67,7 @@ public final class MenuDao {
                     }
                     return Optional.of(new StaffMenuItem(results.getLong("id"), results.getString("name"),
                             results.getString("category"), results.getBigDecimal("price"),
-                            results.getBoolean("available")));
+                            results.getBoolean("available"), results.getBoolean("veg")));
                 }
             }
         }

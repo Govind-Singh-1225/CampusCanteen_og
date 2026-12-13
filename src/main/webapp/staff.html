@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#FFF9F3">
     <title>UniDine · Canteen Staff Dashboard</title>
-    <link rel="stylesheet" href="css/styles.css?v=role-toggle">
-    <link rel="stylesheet" href="css/menu.css?v=unidine-3">
+    <link rel="stylesheet" href="css/styles.css?v=unidine-4">
+    <link rel="stylesheet" href="css/menu.css?v=unidine-4">
     <link rel="stylesheet" href="css/orders.css?v=orange-canteen">
-    <link rel="stylesheet" href="css/staff.css?v=staff-dashboard">
-    <script src="js/shared.js?v=unidine-3" defer></script>
-    <script src="js/staff.js?v=staff-dashboard-2" defer></script>
+    <link rel="stylesheet" href="css/staff.css?v=unidine-4">
+    <script src="js/shared.js?v=unidine-4" defer></script>
+    <script src="js/staff.js?v=unidine-4" defer></script>
 </head>
 <body>
     <svg class="icon-definitions" aria-hidden="true" width="0" height="0">
@@ -128,11 +128,22 @@
 
                     <div class="menu-layout staff-pos-layout">
                         <div class="menu-browse">
-                            <label class="menu-search" for="pos-menu-search">
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
-                                <span class="menu-visually-hidden">Search dishes</span>
-                                <input id="pos-menu-search" type="search" placeholder="Search dishes or categories…" autocomplete="off">
-                            </label>
+                            <div class="menu-controls">
+                                <label class="menu-search" for="pos-menu-search">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+                                    <span class="menu-visually-hidden">Search dishes</span>
+                                    <input id="pos-menu-search" type="search" placeholder="Search dishes or categories…" autocomplete="off">
+                                </label>
+                                <div id="pos-diet-toggle" class="diet-toggle" role="group" aria-label="Filter by dietary preference">
+                                    <button type="button" class="diet-toggle-option" data-diet-filter="ALL" aria-pressed="true">All</button>
+                                    <button type="button" class="diet-toggle-option veg" data-diet-filter="VEG" aria-pressed="false">
+                                        <span class="diet-badge veg" aria-hidden="true"></span><span>Veg</span>
+                                    </button>
+                                    <button type="button" class="diet-toggle-option non-veg" data-diet-filter="NON_VEG" aria-pressed="false">
+                                        <span class="diet-badge non-veg" aria-hidden="true"></span><span>Non-Veg</span>
+                                    </button>
+                                </div>
+                            </div>
                             <nav id="pos-menu-categories" class="menu-categories" aria-label="Filter dishes by category" hidden></nav>
                             <div id="pos-menu-items" class="menu-sections"></div>
                         </div>

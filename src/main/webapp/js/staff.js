@@ -10,6 +10,7 @@ let activeView = "queue";
 let queueFilter = "ALL_ACTIVE";
 let historyFilter = "ALL";
 let posCategory = "";
+let posDietFilter = "ALL";
 let initialCounterStatus = "PLACED";
 const counterTicket = new Map();
 let updating = false;
@@ -297,14 +298,18 @@ function renderPosMenu() {
     const container = byId("pos-menu-items");
     const categoriesNav = byId("pos-menu-categories");
     const search = byId("pos-menu-search").value.trim().toLocaleLowerCase("en-IN");
-    const availableItems = staffMenu.filter((item) => item.available);
+    for (const option of byId("pos-diet-toggle").querySelectorAll("[data-diet-filter]")) {
+        option.setAttribute("aria-pressed", String(option.dataset.dietFilter === posDietFilter));
+    }
+    const availableItems = staffMenu.filter((item) => item.available
+        && (posDietFilter === "ALL" || (posDietFilter === "VEG" ? item.veg !== false : item.veg === false)));
 
     container.replaceChildren();
     categoriesNav.replaceChildren();
     categoriesNav.hidden = !availableItems.length;
 
     if (!availableItems.length) {
-        container.append(element("p", "panel menu-state empty", "No dishes are marked available right now."));
+        container.append(element("p", "panel menu-state empty", "No matching dishes are available right now."));
         return;
     }
 
@@ -335,7 +340,9 @@ function renderPosMenu() {
             const card = element("article", "panel menu-card");
             const content = element("div", "menu-card-content");
             const headerRow = element("div", "cart-line-details");
-            headerRow.append(element("h4", "", item.name));
+            const titleRow = element("div", "dish-title-row");
+            titleRow.append(dietBadge(item.veg), element("h4", "", item.name));
+            headerRow.append(titleRow);
             const qty = counterTicket.get(item.id) || 0;
             if (qty > 0) headerRow.append(element("span", "pos-card-qty", qty + " in ticket"));
             const action = element("div", "menu-action");
@@ -356,6 +363,7 @@ function renderPosMenu() {
             button("Clear filters", "outline", () => {
                 byId("pos-menu-search").value = "";
                 posCategory = "";
+                posDietFilter = "ALL";
                 renderPosMenu();
             })
         );
@@ -496,7 +504,9 @@ function renderManageMenu() {
             const card = element("article", "panel manage-menu-card" + (item.available ? "" : " sold-out"));
             const info = element("div", "manage-menu-item-info");
             const text = element("div", "manage-menu-item-text");
-            text.append(element("strong", "", item.name), element("span", "", money.format(item.price)));
+            const titleRow = element("div", "dish-title-row");
+            titleRow.append(dietBadge(item.veg), element("strong", "", item.name));
+            text.append(titleRow, element("span", "", money.format(item.price)));
             info.append(foodPhoto(item.name), text);
 
             const toggle = button(item.available ? "Available" : "Sold out", "outline availability-toggle",
@@ -711,6 +721,13 @@ byId("staff-history-filters").addEventListener("click", (event) => {
 byId("queue-search").addEventListener("input", renderQueueView);
 byId("history-search").addEventListener("input", renderHistoryView);
 byId("pos-menu-search").addEventListener("input", renderPosMenu);
+byId("pos-diet-toggle").addEventListener("click", (event) => {
+    const control = event.target.closest("[data-diet-filter]");
+    if (!control) return;
+    const next = control.dataset.dietFilter;
+    posDietFilter = (next !== "ALL" && posDietFilter === next) ? "ALL" : next;
+    renderPosMenu();
+});
 byId("manage-menu-search").addEventListener("input", renderManageMenu);
 byId("edit-menu-search").addEventListener("input", renderEditDialog);
 

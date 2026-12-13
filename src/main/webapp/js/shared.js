@@ -3,7 +3,7 @@
 const byId = (id) => document.getElementById(id);
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 const dateTime = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
-const menuCategoryOrder = ["Breakfast", "Snacks", "Meals", "Drinks", "Desserts"];
+const menuCategoryOrder = ["Breakfast", "Healthy", "Rolls", "Snacks", "Meals", "Drinks", "Desserts"];
 
 const menuPhotoNames = [
     "Aloo Samosa", "Paneer Grilled Sandwich", "Veg Poha", "Chole Rice Bowl",
@@ -17,7 +17,14 @@ const menuPhotoNames = [
     "Chocolate Brownie", "Fruit Custard", "Rasmalai",
     "Vada Pav", "Pav Bhaji", "Medu Vada", "Upma",
     "Veg Maggi", "Chole Bhature", "Veg Fried Rice", "Paneer Butter Masala Bowl",
-    "Filter Coffee", "Watermelon Juice", "Rose Falooda", "Jalebi"
+    "Filter Coffee", "Watermelon Juice", "Rose Falooda", "Jalebi",
+    "Quinoa Sprouts Salad", "Greek Yogurt Parfait", "Oats Chia Berry Bowl",
+    "Avocado Multigrain Toast", "Millet Khichdi Bowl", "Grilled Paneer Salad Bowl",
+    "Peanut Butter Banana Smoothie", "Green Detox Smoothie", "Grilled Chicken Salad",
+    "Boiled Egg Avocado Bowl", "Chicken Tikka Roll", "Double Egg Roll",
+    "Chicken Seekh Kebab Roll", "Crispy Falafel Roll", "Veg Schezwan Roll",
+    "Crispy Chicken Burger", "Steamed Chicken Momos", "Chicken Biryani",
+    "Butter Chicken Rice Bowl"
 ];
 
 function photoSlug(name) {
@@ -57,6 +64,15 @@ function notice(message = "", error = false) {
 
 function failure(error) {
     notice(error.message, true);
+}
+
+function dietBadge(veg) {
+    const isVeg = veg !== false;
+    const badge = element("span", "diet-badge " + (isVeg ? "veg" : "non-veg"));
+    const label = isVeg ? "Vegetarian" : "Non-Vegetarian";
+    badge.title = label;
+    badge.setAttribute("aria-label", label);
+    return badge;
 }
 
 function foodPhoto(name) {

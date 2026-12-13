@@ -67,10 +67,76 @@
 .menu-heading { margin-bottom: .8rem; }
 .menu-heading p { margin-top: .25rem; font-size: .9rem; }
 .menu-heading .outline { flex: none; }
+.menu-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .65rem; }
+.menu-controls .menu-search { flex: 1 1 15rem; margin-bottom: 0; }
 .menu-search { display: flex; align-items: center; gap: .55rem; position: relative; margin-bottom: .65rem; }
 .menu-search svg { position: absolute; inset-inline-start: .85rem; pointer-events: none; }
 .menu-search input { padding-inline-start: 2.75rem; }
 .menu-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.diet-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    padding: .25rem;
+    border: 1px solid var(--line);
+    border-radius: .85rem;
+    background: var(--surface);
+}
+
+.diet-toggle-option {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 2.35rem;
+    padding: .35rem .75rem;
+    border: 1px solid transparent;
+    border-radius: .6rem;
+    background: transparent;
+    color: var(--muted);
+    font-size: .85rem;
+    font-weight: 700;
+    transition: background-color .16s, color .16s, border-color .16s;
+}
+
+.diet-toggle-option:hover:not([aria-pressed="true"]) { color: var(--ink); background: var(--cream); }
+.diet-toggle-option[aria-pressed="true"] { background: var(--orange-light); border-color: var(--primary); color: var(--primary-dark); }
+.diet-toggle-option.veg[aria-pressed="true"] { background: #e8f7ee; border-color: #269b65; color: #14633d; }
+.diet-toggle-option.non-veg[aria-pressed="true"] { background: #fdecec; border-color: #c93b3b; color: #8c1d1d; }
+
+.diet-badge {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: .95rem;
+    height: .95rem;
+    border-radius: .22rem;
+    border: 1.5px solid #1d8348;
+    background: var(--surface);
+}
+
+.diet-badge::after {
+    content: "";
+    width: .44rem;
+    height: .44rem;
+    border-radius: 50%;
+    background: #1d8348;
+}
+
+.diet-badge.non-veg { border-color: #b82525; }
+.diet-badge.non-veg::after {
+    width: 0;
+    height: 0;
+    border-radius: 0;
+    background: transparent;
+    border-left: .25rem solid transparent;
+    border-right: .25rem solid transparent;
+    border-bottom: .45rem solid #b82525;
+}
+
+.dish-title-row { display: flex; align-items: flex-start; gap: .4rem; min-width: 0; }
+.dish-title-row .diet-badge { margin-top: .18rem; }
 
 .menu-categories {
     display: flex;
@@ -110,7 +176,8 @@
 .featured-link:hover { border-color: var(--primary); }
 .featured-link .food-photo { width: 3.65rem; flex: none; border-radius: .55rem; }
 .featured-label { display: grid; gap: .05rem; overflow-wrap: anywhere; font-size: .87rem; line-height: 1.3; }
-.featured-label span { color: var(--primary-dark); font-size: .82rem; font-weight: 650; }
+.featured-name-row { display: inline-flex; align-items: center; gap: .35rem; }
+.featured-label .featured-price, .featured-label > span:not(.featured-name-row) { color: var(--primary-dark); font-size: .82rem; font-weight: 650; }
 
 .menu-sections { display: grid; gap: 1.65rem; }
 .menu-category-heading { margin-bottom: .65rem; font-size: 1.2rem; }
@@ -139,7 +206,12 @@
 
 @keyframes menu-shimmer { to { background-position: -230% 0; } }
 
-.cart { padding: clamp(1rem, 2.6vw, 1.35rem); scroll-margin-top: 1rem; }
+.cart { padding: clamp(1rem, 2.6vw, 1.35rem); scroll-margin-top: 1rem; transition: box-shadow .25s ease, border-color .25s ease; }
+.cart.cart-highlight { animation: cart-pulse .9s ease-out; }
+@keyframes cart-pulse {
+    0% { box-shadow: 0 0 0 4px #ff6b3555; border-color: var(--primary); }
+    100% { box-shadow: none; border-color: var(--line); }
+}
 .cart-header { display: flex; justify-content: space-between; align-items: start; gap: .4rem; }
 .cart-header h2 { font-size: 1.42rem; }
 .cart-header p { margin-top: .35rem; font-size: .84rem; }

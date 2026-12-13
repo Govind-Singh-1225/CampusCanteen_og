@@ -48,7 +48,10 @@ svg { display: block; }
 .brand-mark { width: 2.4rem; height: 2.4rem; margin-right: .3rem; background: var(--primary); }
 .brand-accent { color: var(--primary-dark); }
 .brand-mark svg, .auth-mark svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.student-navigation { order: 3; display: flex; gap: .35rem; width: 100%; }
+.student-navigation { order: 3; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; width: 100%; }
+.nav-cart-button { display: inline-flex; align-items: center; gap: .4rem; }
+.nav-cart-button svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nav-cart-badge { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding-inline: .35rem; border-radius: 999px; background: var(--primary); color: #26170f; font-size: .74rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .account { display: flex; align-items: center; gap: .625rem; min-width: 0; }
 .account span { overflow-wrap: anywhere; }
 .account-initial { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--orange-light); color: var(--primary-dark); font-weight: 750; }
